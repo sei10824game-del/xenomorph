@@ -785,7 +785,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         // ---------- ceiling hang: belly to the ceiling, claws gripping, tail dangling
         if (hang) {
             hRoll += Mth.PI * hg;
-            for (int s = 0; s < 2; s++) { A[s][0] = Mth.lerp(hg, A[s][0], -2.9f + 0.05f * Mth.sin(age * 0.07f + s)); A[s][1] = Mth.lerp(hg, A[s][1], (s == 0 ? 1 : -1) * -0.15f); A[s][3] = Mth.lerp(hg, A[s][3], 0.15f); A[s][4] = Mth.lerp(hg, A[s][4], -0.3f); A[s][5] = Math.max(A[s][5], hg); }
+            for (int s = 0; s < 2; s++) { A[s][0] = Mth.lerp(hg, A[s][0], -2.9f + 0.05f * Mth.sin(age * 0.07f + s)); A[s][1] = Mth.lerp(hg, A[s][1], (s == 0 ? 1 : -1) * -0.75f); A[s][3] = Mth.lerp(hg, A[s][3], 0.15f); A[s][4] = Mth.lerp(hg, A[s][4], -0.3f); A[s][5] = Math.max(A[s][5], hg); }
             headX += 0.9f * hg; jawOpen += (0.15f + 0.2f * Math.max(0, Mth.sin(age * 0.05f))) * hg;
             for (int i = 0; i < TAIL; i++) { tailPitch[i] += 0.12f * hg; tailYaw[i] += Mth.sin(age * 0.06f - i * 0.5f) * 0.08f * hg; }
         }
