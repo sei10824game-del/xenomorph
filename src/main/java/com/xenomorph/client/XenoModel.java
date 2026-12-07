@@ -1332,7 +1332,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             thigh[s].yScale = lk;
             thigh[s].xRot = Mth.clamp(a[0], -2.2f, 2.2f); shin[s].xRot = Mth.clamp(a[1] - a[0], -2.7f, 2.7f);   // knee never folds the shin flat against the thigh
             foot[s].xRot = -a[1] + Mth.lerp(legOv[0], 0.0f, 0.9f) + lift * 0.06f + 0.62f * b * (1 - legOv[0]);   // heel lifted: toe-walking stance like the film suit
-            thigh[s].zRot = (s == 0 ? -1 : 1) * 0.06f; 
+            thigh[s].zRot = (s == 0 ? -1 : 1) * (0.06f + (c.attacks.contains(Attack.LAY) ? 0.2f * b : 0f)); 
         }
 
         // ---------- arms: quad -> IK to ground, biped -> authored pose; attack weight overrides
