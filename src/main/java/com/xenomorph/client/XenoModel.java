@@ -1375,6 +1375,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
             for (int k = 0; k < 4; k++) { ModelPart fp = hand[s].getChild("f" + k); fp.xRot = 0.1f + curl * 0.5f; fp.getChild("d").xRot = curl * 0.9f + 0.15f; }
         }
         if (c.mutant() && climbAmt < 0.3f && hangAmt < 0.3f) mutantMotion(c, at, t, age, aw);
+        if (c.attacks.contains(Attack.LAY) && climbAmt < 0.3f && hangAmt < 0.3f && b > 0.5f) {   // Aliens (1986) queen: the great arms rise and spread in the threat display
+            float th = (float) Math.pow(Math.max(0, Mth.sin(age * 0.045f + c.ordinal())), 12) * (1 - aw) * (1 - Mth.clamp(amt * 3f, 0, 1));
+            for (int s = 0; s < 2; s++) { arm[s].xRot -= 1.6f * th; arm[s].zRot += (s == 0 ? 1 : -1) * 0.75f * th; fore[s].xRot -= 0.35f * th; }
+        }
     }
 
     @Override
