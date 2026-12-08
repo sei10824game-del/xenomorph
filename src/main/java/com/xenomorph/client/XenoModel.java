@@ -704,7 +704,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         tail0.visible = sp.tailSegs > 0;
 
         // ---- stance
-        P = Mth.lerp(b, 1.38f, 0.52f - sp.upright * 0.6f * b);          // reference renders: strongly hunched, head slung forward          // film stance: torso close to upright, not a dinosaur lean
+        P = Mth.lerp(b, 1.38f, 0.66f - sp.upright * 0.6f * b);          // reference renders: strongly hunched, head slung forward          // film stance: torso close to upright, not a dinosaur lean
         float H = Mth.lerp(b, 10.5f, 14.7f) * Math.min(1.4f, 1 + (spec(c).legK - 1) * 1.45f);
         float spd = Mth.clamp(amt * 1.6f, 0, 1);
         float wt = c.weight(), fer = c.ferocity();
