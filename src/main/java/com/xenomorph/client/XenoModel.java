@@ -620,8 +620,8 @@ public class XenoModel extends EntityModel<XenoEntity> {
     private static void godzillaFins(Caste c, PartDefinition hips, PartDefinition chest) {
         if (c != Caste.GODZILLAMORPH) return;
         for (int i = 0; i < 9; i++) {
-            float h = 11 - Math.abs(i - 3) * 1.1f, x = ((i & 1) == 0 ? -1 : 1) * (0.4f + (i % 3) * 0.9f);
-            CubeListBuilder b = box(-3.8f, -h * 0.5f, -0.9f, 7.6f, h * 0.5f, 1.8f);
+            float h = 17 - Math.abs(i - 3) * 1.6f, x = ((i & 1) == 0 ? -1 : 1) * (0.4f + (i % 3) * 0.9f);
+            CubeListBuilder b = box(-5f, -h * 0.5f, -1.2f, 10f, h * 0.5f, 2.4f);
             add(b, -2.7f, -h * 0.85f, -0.8f, 5.4f, h * 0.4f, 1.6f); add(b, -1.5f, -h * 1.2f, -0.7f, 3.0f, h * 0.38f, 1.4f);   // base, mid, tip: a stepped triangle
             chest.addOrReplaceChild("fin" + i, b, PartPose.offsetAndRotation(x, -4 + (i % 2) * 0.6f, 3.4f + (i / 3) * 1.6f, 0.45f + (i % 3) * 0.08f, 0, x * 0.09f));
         }
