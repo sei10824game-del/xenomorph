@@ -16,6 +16,7 @@ def region_of(path):
     if 'head' in p[:-1] or last == 'head' or last in ('fan', 'horns', 'dreads', 'bulb'): return 'head'
     if last == 'neck': return 'torso'
     if last.startswith('tube'): return 'tube'
+    if last.startswith(('fin', 'hfin')): return 'fin'
     if last.startswith('tail'): return 'tail'
     if last in ('foot',): return 'foot'
     if last in ('thighL', 'thighR', 'knee', 'shin'): return 'leg'

@@ -623,12 +623,12 @@ public class XenoModel extends EntityModel<XenoEntity> {
             float h = 17 - Math.abs(i - 3) * 1.6f, x = ((i & 1) == 0 ? -1 : 1) * (0.4f + (i % 3) * 0.9f);
             CubeListBuilder b = box(-5f, -h * 0.5f, -1.2f, 10f, h * 0.5f, 2.4f);
             add(b, -2.7f, -h * 0.85f, -0.8f, 5.4f, h * 0.4f, 1.6f); add(b, -1.5f, -h * 1.2f, -0.7f, 3.0f, h * 0.38f, 1.4f);   // base, mid, tip: a stepped triangle
-            chest.addOrReplaceChild("fin" + i, b, PartPose.offsetAndRotation(x, -4 + (i % 2) * 0.6f, 3.4f + (i / 3) * 1.6f, 0.45f + (i % 3) * 0.08f, 0, x * 0.09f));
+            chest.addOrReplaceChild("fin" + i, b, PartPose.offsetAndRotation(x, -4 + (i % 2) * 0.6f, 3.4f + (i / 3) * 1.6f, -0.5f - (i % 3) * 0.08f, 0, x * 0.09f));
         }
         for (int i = 0; i < 5; i++) {
             float h = 7 - i * 0.7f;
             CubeListBuilder b = box(-2f, -h * 0.55f, -0.7f, 4f, h * 0.55f, 1.4f); add(b, -1.2f, -h * 1.0f, -0.6f, 2.4f, h * 0.5f, 1.2f);
-            hips.addOrReplaceChild("hfin" + i, b, PartPose.offsetAndRotation(((i & 1) == 0 ? -1 : 1) * 0.6f, -2.5f, 3 + i * 1.8f, 0.9f + i * 0.08f, 0, 0));
+            hips.addOrReplaceChild("hfin" + i, b, PartPose.offsetAndRotation(((i & 1) == 0 ? -1 : 1) * 0.6f, -2.5f, 3 + i * 1.8f, -0.7f - i * 0.08f, 0, 0));
         }
     }
 
