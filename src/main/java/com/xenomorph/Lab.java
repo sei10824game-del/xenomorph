@@ -26,7 +26,22 @@ public final class Lab {
         int cx = e.getChunk().getPos().x, cz = e.getChunk().getPos().z;
         Random r = new Random(sl.getSeed() ^ (cx * 668265263L + cz * 374761393L));
         if (r.nextInt(220) != 0) return;
-        build(sl, cx * 16 + 3, cz * 16 + 3, r);
+        JOBS.add(new Job(sl, cx, cz, sl.getGameTime() + 60));   // never touch the world from inside the chunk-load event: getHeight() on a chunk still generating deadlocks spawn preparation
+    }
+
+    private record Job(ServerLevel level, int cx, int cz, long due) {}
+    private static final java.util.Queue<Job> JOBS = new java.util.ArrayDeque<>();
+
+    @SubscribeEvent
+    public static void tick(net.minecraftforge.event.TickEvent.LevelTickEvent e) {
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !(e.level instanceof ServerLevel sl)) return;
+        Job j = JOBS.peek();
+        if (j == null || j.level != sl || j.due > sl.getGameTime()) return;
+        if (!sl.hasChunk(j.cx, j.cz)) { JOBS.poll(); return; }   // unloaded again before its turn: drop it
+        JOBS.poll();
+        Random r = new Random(sl.getSeed() ^ (j.cx * 668265263L + j.cz * 374761393L));
+        r.nextInt(220);
+        try { build(sl, j.cx * 16 + 3, j.cz * 16 + 3, r); } catch (RuntimeException ex) { XenomorphMod.LOG.warn("lab build failed", ex); }
     }
 
     /** 9x9 footprint starting at (x0, z0); stays inside one chunk. */

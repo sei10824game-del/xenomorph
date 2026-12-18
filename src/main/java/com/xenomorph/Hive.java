@@ -119,6 +119,7 @@ public final class Hive {
                 sl.addFreshEntity(m); m.raid(tgt); made++;
             }
             if (made > 0) for (var pl : sl.players()) if (pl.distanceToSqr(tgt) < 4096) pl.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.xenomorph.raid").withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+            if (made > 0) for (var pl : sl.players()) if (pl.distanceToSqr(tgt) < 4096) sl.playSound(null, pl.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_NEARBY_CLOSER, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.7f);   // warning rumble: the raiders are ~30 blocks out
             return made;
         }
     }
