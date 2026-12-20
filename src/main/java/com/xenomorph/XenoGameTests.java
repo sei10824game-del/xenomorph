@@ -468,4 +468,19 @@ public class XenoGameTests {
             h.succeed();
         });
     }
+
+    /** Load: 40 xenos mobbing one villager for 5 s must keep the server's average tick well under the 50 ms budget. */
+    @GameTest(template = "empty", timeoutTicks = 140, batch = "b_load")
+    public static void load(GameTestHelper h) {
+        floor(h);
+        var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(12, 2, 4)); vill.setInvulnerable(true);
+        Caste[] mix = {Caste.DRONE, Caste.WARRIOR, Caste.RUNNER, Caste.PRAETORIAN};
+        for (int i = 0; i < 40; i++) ((XenoEntity) h.spawn(XenomorphMod.XENOS.get(mix[i % 4]).get(), new BlockPos(i % 8, 2, i / 8 + 1))).setTarget(vill);
+        h.runAfterDelay(130, () -> {
+            float ms = h.getLevel().getServer().getAverageTickTime();
+            System.out.println("LOAD avg tick ms=" + ms);
+            if (ms > 40f) throw new AssertionError("avg tick " + ms + " ms with 40 xenos");
+            h.succeed();
+        });
+    }
 }
