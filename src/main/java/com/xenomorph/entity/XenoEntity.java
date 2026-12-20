@@ -256,6 +256,11 @@ public class XenoEntity extends Monster {
             climbAmt += Mth.clamp((isClimbing() ? 1f : 0f) - climbAmt, -0.1f, 0.1f);
             hangAmt += Mth.clamp((isHanging() ? 1f : 0f) - hangAmt, -0.08f, 0.08f);
             bipedAmtO = bipedAmt;
+            if (!caste.mutant() && !caste.aquatic() && isAlive()) {                                                                     // living detail: drool strings from the inner jaw, cold breath in cold biomes
+                Vec3 m = position().add(fwd().scale(0.8 * caste.scale)).add(0, getBbHeight() * (isBiped() ? 0.8 : 0.5), 0);
+                if (attack() != Attack.NONE ? tickCount % 5 == 0 : random.nextInt(90) == 0) level().addParticle(ParticleTypes.DRIPPING_WATER, m.x + (random.nextDouble() - 0.5) * 0.2, m.y, m.z + (random.nextDouble() - 0.5) * 0.2, 0, 0, 0);
+                if (tickCount % 50 == 0 && level().getBiome(blockPosition()).value().coldEnoughToSnow(blockPosition())) level().addParticle(ParticleTypes.CLOUD, m.x, m.y, m.z, fwd().x * 0.03, 0.01, fwd().z * 0.03);
+            }
             float goal = isBiped() ? 1 : 0;
             bipedAmt += Mth.clamp(goal - bipedAmt, -0.06f, 0.06f);
             if (caste.mutant() && attack() != Attack.NONE && attackTick < attack().hit) {                                              // wind-up tells: energy gathers before the big moves
