@@ -483,4 +483,30 @@ public class XenoGameTests {
             h.succeed();
         });
     }
+
+    /** Terrain tactics: high ground and a blow from behind hit harder; a ledge is detected, flat ground is not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_terrain")
+    public static void terrainTactics(GameTestHelper h) {
+        floor(h);
+        for (int x = 8; x < 14; x++) for (int z = 0; z < 8; z++) for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);   // plateau top at y=5
+        var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(3, 2, 4)); vill.setInvulnerable(true);
+        var x = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.DRONE).get(), new BlockPos(3, 2, 4));
+        x.moveTo(vill.getX() + 2.5, vill.getY(), vill.getZ(), 0, 0); vill.setYRot(-90); vill.setYHeadRot(-90);   // villager faces +x, toward the xeno
+        float flat = XenoEntity.terrainMult(x, vill);
+        x.moveTo(vill.getX() + 2.5, vill.getY() + 3, vill.getZ(), 0, 0);
+        float high = XenoEntity.terrainMult(x, vill);
+        if (high < 1.24f) throw new AssertionError("high ground not rewarded: " + flat + " vs " + high);
+        x.moveTo(vill.getX() - 2.5, vill.getY(), vill.getZ(), 0, 0);
+        if (XenoEntity.terrainMult(x, vill) < 1.19f) throw new AssertionError("backstab not rewarded: flat=" + flat + " back=" + XenoEntity.terrainMult(x, vill) + " look=" + vill.getLookAngle() + " x=" + x.position() + " v=" + vill.position());
+        var d = new net.minecraft.world.phys.Vec3(1, 0, 0);
+        vill.moveTo(h.absolutePos(new BlockPos(7, 6, 4)).getX() + 0.5, h.absolutePos(new BlockPos(7, 6, 4)).getY(), h.absolutePos(new BlockPos(7, 6, 4)).getZ() + 0.5);
+        for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(8, y, 4), net.minecraft.world.level.block.Blocks.AIR);
+        for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(9, y, 4), net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(new BlockPos(7, 5, 4), net.minecraft.world.level.block.Blocks.STONE);
+        for (int yy = 1; yy <= 1; yy++) h.setBlock(new BlockPos(8, 1, 4), net.minecraft.world.level.block.Blocks.AIR);
+        if (XenoEntity.onLedge(vill, new net.minecraft.world.phys.Vec3(1, 0, 0)) != true) throw new AssertionError("ledge not detected");
+        vill.moveTo(h.absolutePos(new BlockPos(2, 2, 2)).getX() + 0.5, h.absolutePos(new BlockPos(2, 2, 2)).getY(), h.absolutePos(new BlockPos(2, 2, 2)).getZ() + 0.5);
+        if (XenoEntity.onLedge(vill, new net.minecraft.world.phys.Vec3(-1, 0, 0))) throw new AssertionError("open ground flagged as ledge");
+        h.succeed();
+    }
 }

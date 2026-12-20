@@ -65,6 +65,7 @@ public class XenoAttackGoal extends Goal {
                 case GRAB -> 2; case TAIL_STAB -> 3; case TAIL_SWEEP -> x.level().getEntitiesOfClass(LivingEntity.class, x.getBoundingBox().inflate(3.5), e -> !XenoEntity.isXeno(e)).size() > 1 ? 5 : 1;
                 case SCREECH -> x.getHealth() < x.getMaxHealth() * 0.7f || d > 8 ? 3 : 0;
                 case LAY -> 0; case SUMMON -> 2; case DETONATE -> d < 4.5 ? 6 : 0; case SPORE -> 2; case IMPREGNATE, GRAB_SLAM, DEATH_ROLL -> 3; default -> 4; };
+            if (x.getY() >= t.getY() + 3 && (a == Attack.POUNCE || a == Attack.LEAP_SLASH || a == Attack.DROP_STRIKE)) w += 8;   // high ground: drop onto the prey
             for (int i = 0; i < w; i++) pool.add(a);
         }
         if (!pool.isEmpty()) x.startAttack(pool.get(x.getRandom().nextInt(pool.size())));

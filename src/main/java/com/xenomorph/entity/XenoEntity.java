@@ -396,10 +396,28 @@ public class XenoEntity extends Monster {
         setTarget(null);
     }
 
+    /** Terrain edge: the prey stands at a drop of 4+ blocks in the direction it would be knocked. */
+    public static boolean onLedge(LivingEntity t, Vec3 dir) {
+        var pos = BlockPos.containing(t.getX() + dir.x * 1.6, t.getY() - 1, t.getZ() + dir.z * 1.6);
+        for (int i = 0; i < 4; i++) if (!t.level().getBlockState(pos.below(i)).getCollisionShape(t.level(), pos.below(i)).isEmpty()) return false;
+        return true;
+    }
+
+    /** Position-based damage: striking down from higher ground, from behind, or from the dark. */
+    public static float terrainMult(XenoEntity x, LivingEntity t) {
+        float m = 1f;
+        if (x.getY() >= t.getY() + 2 && !x.isInWater()) m *= 1.25f;                                     // high ground: plunging blow
+        Vec3 to = x.position().subtract(t.position()).multiply(1, 0, 1);
+        if (to.lengthSqr() > 1e-4 && t.getLookAngle().multiply(1, 0, 1).normalize().dot(to.normalize()) < -0.3) m *= 1.2f;   // from behind
+        if (x.level().getMaxLocalRawBrightness(x.blockPosition()) <= 4 && !x.caste.glows()) m *= 1.1f;  // hunting in the dark
+        return m;
+    }
+
     boolean strike(LivingEntity t, float mult, double reach, double kb) {
         if (t == null || !t.isAlive() || friendly(t)) return false;
         if (distanceTo(t) > reach + t.getBbWidth() * 0.5) return false;
         if (caste == Caste.KING && t instanceof XenoEntity q && q.caste.attacks.contains(Attack.LAY)) mult *= 1.6f;   // built to kill queens
+        mult *= terrainMult(this, t);
         boolean ok = t.hurt(damageSources().mobAttack(this), caste.dmg * (float) XenoConfig.dmg() * mult);
         if (ok && !t.isAlive() && ++kills % 3 == 0 && veteran() < 3) { entityData.set(VET, veteran() + 1); if (level() instanceof ServerLevel vs) vs.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 4, 0.3, 0.2, 0.3, 0); }   // a hardened veteran
         float wt = caste.weight();
@@ -412,7 +430,7 @@ public class XenoEntity extends Monster {
             default -> {}
         }
         if (ok && caste == Caste.TRUE_KING) heal(3f);                                  // feeding speeds its regeneration
-        if (ok && kb > 0) { kb *= wt; Vec3 d = t.position().subtract(position()).multiply(1, 0, 1).normalize(); t.push(d.x * kb, 0.25 * kb, d.z * kb); t.hurtMarked = true; }
+        if (ok && kb > 0) { kb *= wt; Vec3 d = t.position().subtract(position()).multiply(1, 0, 1).normalize(); if (onLedge(t, d)) kb = Math.max(kb, 0.5) * 1.8; t.push(d.x * kb, 0.25 * kb, d.z * kb); t.hurtMarked = true; }
         if (ok && wt >= 1.4f && level() instanceof ServerLevel sl) {          // heavy hitters crack the ground and thud
             sl.sendParticles(ParticleTypes.POOF, t.getX(), t.getY() + 0.1, t.getZ(), 6, 0.4, 0.1, 0.4, 0.05);
             playSound(SoundEvents.GENERIC_EXPLODE, 0.5f * wt, 1.5f - 0.4f * wt);

@@ -3,7 +3,7 @@
 124 xenomorph castes (+ Predator, Engineer, facehuggers, chestbursters, eggs). Procedural models/textures, no external deps.
 
 ## Play
-- Creative tab **Xenomorph**: spawn eggs, resin, tools. Build: JDK 17, `./gradlew build` (or `gradlew.bat`). Smoke tests: `mkdir -p run/gameteststructures && cp tools/gameteststructures/* run/gameteststructures/` once, then `./gradlew runGameTestServer`. Raids now sound a warden rumble to players near the target.
+- Creative tab **Xenomorph**: spawn eggs, resin, tools. Build: JDK 17, `./gradlew build` (or `gradlew.bat`). Smoke tests: `mkdir -p run/gameteststructures && cp tools/gameteststructures/* run/gameteststructures/` once, then `./gradlew runGameTestServer`. Xenos fight with the terrain: higher ground (+25%), blows from behind (+20%), hunting in the dark (+10%), and prey standing at a drop gets shoved off the edge. Raids now sound a warden rumble to players near the target.
 - **Hives** generate underground in new overworld chunks (resin cave, eggs, queen, brood, cocooned hosts). Kinds: classic, pathogen, protomorph, neomorph, red, K-Series, clone. Find them: `/xenomorph hive [list|tp]` (op) or the **Hive Locator**. **Motion Tracker** pings xenos within 48 blocks.
 - **Factions** fight each other (classic, red, pathogen, neomorph, protomorph, deacon, clone, K-Series, white hybrid, rogue king, Predator/Engineer) and every other hostile mob.
 - **Life cycle**: egg → facehugger → embryo → chestburster; the form depends on the host species (DNA reflex). Cut embryos out with the **Surgical Kit**.
