@@ -677,9 +677,27 @@ public class XenoModel extends EntityModel<XenoEntity> {
             else { hips.y += 7 * eased; chest.xRot += 0.55f * eased; neck.xRot += 0.45f * eased; head.xRot += 0.35f * eased; for (int s = 0; s < 2; s++) arm[s].xRot += 0.4f * eased; }
             for (int i = 0; i < TAIL; i++) tail[i].xRot += 0.08f * eased;
         }
+        secondary(e, pt);
         individual(e, age);
         if (e.caste.aquatic() && e.isInWater()) swim(e, age);
         mutantAnim(e, age, pt);
+    }
+
+    /** Secondary motion that needs entity state: banking into turns with the tail swinging out, hurt flinch, jump tuck and reach. */
+    private void secondary(XenoEntity e, float pt) {
+        float w = Math.max(0.6f, e.caste.weight());
+        float turn = Mth.clamp(Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO) / w, -12f, 12f);            // degrees per tick, heavier bodies bank less
+        chest.zRot += turn * 0.018f; head.zRot -= turn * 0.012f;
+        for (int i = 0; i < TAIL; i++) tail[i].yRot -= turn * 0.008f;                 // the tail lags behind the turn and whips out
+        if (e.hurtTime > 0) {
+            float f = (e.hurtTime - pt) / 10f; f = Mth.clamp(f, 0, 1);
+            chest.xRot -= 0.3f * f; head.xRot -= 0.35f * f; for (int s = 0; s < 2; s++) arm[s].xRot -= 0.5f * f;
+            for (int i = 0; i < TAIL; i++) tail[i].xRot -= 0.12f * f;
+        }
+        if (!e.onGround() && !e.isInWater() && !e.isClimbing() && !e.isHanging()) {
+            float vy = (float) e.getDeltaMovement().y, up = Mth.clamp(vy * 3f, -1f, 1f);
+            for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.5f * Math.max(0, up); arm[s].xRot -= 0.6f * Math.max(0, up) + 0.5f * Math.max(0, -up); }   // tuck rising, stretch falling
+        }
     }
 
     /** Pure pose function (also used by the offline preview tool). b = biped blend, t = ticks into attack. */
