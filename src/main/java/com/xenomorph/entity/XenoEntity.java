@@ -248,6 +248,7 @@ public class XenoEntity extends Monster {
     public boolean ready(Attack a) { return lockout.getOrDefault(a, 0) <= 0; }
     public double reach() { return 2.6 * Math.max(1, caste.scale * 0.9); }
 
+    public float landAmt, landAmtO, airVy; boolean wasAir;
     @Override public void tick() {
         super.tick();
         if (attack() != Attack.NONE) attackTick++;
@@ -256,6 +257,8 @@ public class XenoEntity extends Monster {
             climbAmt += Mth.clamp((isClimbing() ? 1f : 0f) - climbAmt, -0.1f, 0.1f);
             hangAmt += Mth.clamp((isHanging() ? 1f : 0f) - hangAmt, -0.08f, 0.08f);
             bipedAmtO = bipedAmt;
+            if (!onGround()) airVy = (float) getDeltaMovement().y; else if (wasAir && airVy < -0.35f) landAmt = Math.min(1f, -airVy * 1.2f);   // hard landings squash the body
+            landAmtO = landAmt; landAmt = Math.max(0f, landAmt - 0.08f); wasAir = !onGround();
             if (!caste.mutant() && !caste.aquatic() && isAlive()) {                                                                     // living detail: drool strings from the inner jaw, cold breath in cold biomes
                 Vec3 m = position().add(fwd().scale(0.8 * caste.scale)).add(0, getBbHeight() * (isBiped() ? 0.8 : 0.5), 0);
                 if (attack() != Attack.NONE ? tickCount % 5 == 0 : random.nextInt(90) == 0) level().addParticle(ParticleTypes.DRIPPING_WATER, m.x + (random.nextDouble() - 0.5) * 0.2, m.y, m.z + (random.nextDouble() - 0.5) * 0.2, 0, 0, 0);

@@ -694,6 +694,12 @@ public class XenoModel extends EntityModel<XenoEntity> {
             chest.xRot -= 0.3f * f; head.xRot -= 0.35f * f; for (int s = 0; s < 2; s++) arm[s].xRot -= 0.5f * f;
             for (int i = 0; i < TAIL; i++) tail[i].xRot -= 0.12f * f;
         }
+        float land = Mth.lerp(pt, e.landAmtO, e.landAmt);
+        if (land > 0) {                                                                                  // impact: knees buckle, torso dips, arms and tail swing up
+            hips.y += 3.5f * land / w; chest.xRot += 0.25f * land; head.xRot -= 0.2f * land;
+            for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.35f * land; arm[s].xRot -= 0.3f * land; }
+            for (int i = 0; i < TAIL; i++) tail[i].xRot -= 0.05f * land;
+        }
         if (!e.onGround() && !e.isInWater() && !e.isClimbing() && !e.isHanging()) {
             float vy = (float) e.getDeltaMovement().y, up = Mth.clamp(vy * 3f, -1f, 1f);
             for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.5f * Math.max(0, up); arm[s].xRot -= 0.6f * Math.max(0, up) + 0.5f * Math.max(0, -up); }   // tuck rising, stretch falling
