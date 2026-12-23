@@ -158,6 +158,7 @@ public class XenoGameTests {
         if (!d.tryHang()) throw new AssertionError("could not hang");
         double y0 = d.getY();
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(12, 2, 4)); vill.setInvulnerable(true);
+        h.onEachTick(() -> { if (d.isHanging()) d.setTarget(vill); });      // other tests share the world: keep the ambusher on its own prey
         h.runAfterDelay(5, () -> { if (!d.isHanging()) throw new AssertionError("fell immediately"); });
         h.succeedWhen(() -> { if (d.isHanging() || d.getY() > y0 - 1.0) throw new net.minecraft.gametest.framework.GameTestAssertException("still hanging; hang=" + d.isHanging()); });
     }
