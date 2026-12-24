@@ -19,3 +19,8 @@ Also: host-derived strains (gorilla, rhino, crocodile, scorpion, snake, mantis, 
 Godzilla-morph (boss, 1000 hp): acid beam that sweeps and dissolves blocks where it lands (needs mobGriefing; config `acidMelt`), and a tail that keeps laying facehuggers. Spawns very rarely in the overworld.
 
 Source notes and gaps: `docs/RESEARCH.md`.
+
+## Art pipeline
+- `client/Sculpt.java` turns the animated part rig into skin: boxes become tapered hulls, claws, teeth and tubes (the kind is the box's `texOffs` u), bodies, limbs, skulls, crests and wings are free-form lofts from `XenoModel.lofts()`. Three levels of detail, picked by distance and by how many creatures share the frame.
+- `tools/bake/bake.sh all|small|<caste id>...` repaints the skins: `tools/dev/Bake.java` writes position / normal / ambient-occlusion buffers per texel, `tools/bake/paint.py` paints anatomy from them with the caste's colours in `palettes.json`. **Any change to the geometry moves the atlas, so re-run it.** `tools/bake/items.py <textures dir>` draws the item icons and the resin block.
+- `./gradlew runStudio` opens a flat world that obeys `run/studio/cmd.txt` (summon, attack, walk, shot, film strips; see `src/dev/.../Studio.java`), for looking at any creature or move in the real game.

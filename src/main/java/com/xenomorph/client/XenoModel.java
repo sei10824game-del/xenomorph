@@ -16,7 +16,8 @@ import static com.xenomorph.client.Anim.*;
 
 /** Fully procedural xenomorph: 2-bone IK gait, quad/biped blend, per-attack keyframed poses. */
 public class XenoModel extends EntityModel<XenoEntity> {
-    static final int TAIL = 8;
+    static final int TAIL = 8, TEX = 256;
+    public Sculpt sculpt() { return sculpt; }
     final ModelPart root, hips, body, chest, neck, head, jaw, inner, dome, ridges, fan, horns, dreads, bulb, tubeL, tubeR, tail0;
     final ModelPart[] tail = new ModelPart[TAIL];
     final ModelPart[] arm = new ModelPart[2], fore = new ModelPart[2], hand = new ModelPart[2];
@@ -27,7 +28,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
     final ModelPart[] arm2 = new ModelPart[2], fore2 = new ModelPart[2];
     final ModelPart[] thigh = new ModelPart[2], shin = new ModelPart[2], foot = new ModelPart[2];
 
-    public XenoModel(ModelPart r) {
+    final Sculpt sculpt; int lod;                  // sculpted skin over the box rig, and its current level of detail
+
+    public XenoModel(ModelPart r, Caste c) {
+        sculpt = new Sculpt(r, TEX, lofts(c));
         root = r; hips = r.getChild("hips");
         body = hips.getChild("body"); chest = body.getChild("chest"); neck = chest.getChild("neck"); head = neck.getChild("head");
         jaw = head.getChild("jaw"); inner = head.getChild("inner"); dome = head.getChild("dome"); ridges = head.getChild("ridges");
@@ -54,35 +58,20 @@ public class XenoModel extends EntityModel<XenoEntity> {
     }
 
     // ------------------------------------------------------------------ geometry
-    private static int domeCu;   // the cranium owns a reserved texture strip (y 72..96) so a glossy highlight layer can target it
-    private static CubeListBuilder dome(CubeListBuilder b, float x, float y, float z, float w, float h, float d) {
-        int bw = (int) Math.ceil(2 * (w + d)) + 1;
-        if (domeCu + bw > 256) domeCu = 0;
-        b.texOffs(domeCu, 72).addBox(x, y, z, w, h, d); domeCu += bw; return b;
-    }
-    private static int cu, cv, rowH;
-    private static CubeListBuilder box(float x, float y, float z, float w, float h, float d) {
-        int bw = (int) Math.ceil(2 * (w + d)) + 1, bh = (int) Math.ceil(h + d) + 1;
-        if (cu + bw > 256) { cu = 0; cv += rowH; rowH = 0; }
-        if (cv + bh > 72) { cu = 0; cv = 0; rowH = 0; }
-        CubeListBuilder b = CubeListBuilder.create().texOffs(cu, cv).addBox(x, y, z, w, h, d);
-        cu += bw; rowH = Math.max(rowH, bh);
-        return b;
-    }
-    private static CubeListBuilder add(CubeListBuilder b, float x, float y, float z, float w, float h, float d) {
-        int bw = (int) Math.ceil(2 * (w + d)) + 1, bh = (int) Math.ceil(h + d) + 1;
-        if (cu + bw > 256) { cu = 0; cv += rowH; rowH = 0; }
-        if (cv + bh > 72) { cu = 0; cv = 0; rowH = 0; }
-        b.texOffs(cu, cv).addBox(x, y, z, w, h, d);
-        cu += bw; rowH = Math.max(rowH, bh);
-        return b;
-    }
-    private static CubeListBuilder tooth(CubeListBuilder b, float x, float y, float z, float w, float h, float d) {
-        return b.texOffs(0, 112).addBox(x, y, z, w, h, d);
-    }
-    private static CubeListBuilder pipe(float x, float y, float z, float w, float h, float d) {
-        return CubeListBuilder.create().texOffs(0, 96).addBox(x, y, z, w, h, d);
-    }
+    // Boxes are only hints for Sculpt: the texture offset carries the shape (hull, spike, claw...), real UVs are laid out by Sculpt itself.
+    private static CubeListBuilder shape(CubeListBuilder b, int hint, float x, float y, float z, float w, float h, float d) { return b.texOffs(hint, 0).addBox(x, y, z, w, h, d); }
+    private static CubeListBuilder box(float x, float y, float z, float w, float h, float d) { return shape(CubeListBuilder.create(), Sculpt.HULL, x, y, z, w, h, d); }
+    private static CubeListBuilder block(float x, float y, float z, float w, float h, float d) { return shape(CubeListBuilder.create(), Sculpt.BLOCK, x, y, z, w, h, d); }
+    private static CubeListBuilder bone(float x, float y, float z, float w, float h, float d) { return shape(CubeListBuilder.create(), Sculpt.BONE, x, y, z, w, h, d); }
+    private static CubeListBuilder pipe(float x, float y, float z, float w, float h, float d) { return shape(CubeListBuilder.create(), Sculpt.TUBE, x, y, z, w, h, d); }
+    private static CubeListBuilder add(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.HULL, x, y, z, w, h, d); }
+    private static CubeListBuilder slab(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.BLOCK, x, y, z, w, h, d); }
+    private static CubeListBuilder knob(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.BONE, x, y, z, w, h, d); }
+    private static CubeListBuilder ring(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.TUBE, x, y, z, w, h, d); }
+    private static CubeListBuilder spike(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.SPIKE, x, y, z, w, h, d); }
+    private static CubeListBuilder claw(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.CLAW, x, y, z, w, h, d); }
+    private static CubeListBuilder rope(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return shape(b, Sculpt.ROPE, x, y, z, w, h, d); }
+    private static CubeListBuilder tooth(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { float k = h < 0.6f ? 1 : 0.76f; return shape(b, Sculpt.TOOTH, x + w * 0.1f, y < -0.3f ? y + h * (1 - k) : y, z + d * 0.1f, w * 0.8f, h * k, d * 0.8f); }
 
     /** Per-caste silhouette parameters. Limb LENGTHS are fixed (IK depends on them); everything else varies. */
     static final class Sp {
@@ -133,7 +122,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case XENOBORG -> { p.carapace = true; p.plates = 2; p.blade = true; p.elbow = true; p.knee = true; p.torso = 1.2f; p.limb = 1.15f; p.armK = 1.2f; p.ribs = 4; p.spines = 4; p.cheek = true; p.brow = true; p.clawL = 1.4f; }
             case TARKATAN_XENO -> { p.blade = true; p.elbow = true; p.knee = true; p.limb = 0.9f; p.armK = 1.5f; p.clawL = 1.8f; p.torso = 1.05f; p.ribs = 6; p.spines = 7; p.mand = true; p.domeL = 11; }
             case PHANTOM_XENO -> { p.limb = 0.8f; p.torso = 0.9f; p.armK = 1.35f; p.neckK = 1.3f; p.upright = 0.15f; p.domeL = 16; p.domeW = 3.4f; p.tailSegs = 10; p.tailEnd = 3; p.spines = 5; p.ribs = 6; p.clawL = 1.5f; p.horns = 2; }
-            case GODZILLAMORPH -> { p.domeL = 21; p.domeH = 5.2f; p.domeW = 5.2f; p.limb = 1.45f; p.torso = 1.7f; p.armK = 0.95f; p.legK = 1.35f; p.neckK = 0.8f; p.upright = 0.12f; p.ribs = 7; p.spines = 14; p.plates = 2; p.carapace = true; p.knee = true; p.elbow = true; p.cheek = true; p.brow = true; p.mand = true; p.tubeLen = 26; p.tailSegs = 10; p.tailT = 1.9f; p.tailEnd = 3; p.clawL = 1.6f; }   // Godzilla x Xenomorph
+            case GODZILLAMORPH -> { p.domeL = 21; p.domeH = 5.2f; p.domeW = 5.2f; p.limb = 1.45f; p.torso = 1.7f; p.armK = 0.95f; p.legK = 1.35f; p.neckK = 0.8f; p.upright = 0.12f; p.ribs = 7; p.spines = 14; p.plates = 2; p.carapace = true; p.knee = true; p.elbow = true; p.cheek = true; p.brow = true; p.mand = true; p.tubeLen = 0; p.tailSegs = 10; p.tailT = 1.9f; p.tailEnd = 3; p.clawL = 1.6f; }   // Godzilla x Xenomorph
             case DRONE -> { p.spines = 1; }
             case RED_DRONE -> { p.spines = 5; p.clawL = 1.4f; p.cheek = true; p.blade = true; p.ribs = 4; p.limb = 1.05f; }
             case RED_WARRIOR -> { p.style = 1; p.spines = 6; p.clawL = 1.4f; p.cheek = true; p.blade = true; p.elbow = true; p.ribs = 5; p.limb = 1.1f; }
@@ -198,7 +187,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case GOREBURSTER -> { p.style = 4; p.sac = true; p.domeW = 5f; p.limb = 0.9f; p.tubeLen = 0; p.ribs = 3; p.spines = 5; p.tailSegs = 3; p.tailEnd = 4; p.belly = true; }
             case NEOMORPH -> { p.style = 4; p.domeW = 4.6f; p.armK = 1.25f; p.legK = 1.1f; p.neckK = 1.25f; p.upright = 0.15f; p.limb = 0.7f; p.torso = 0.75f; p.tailSegs = 3; p.tailEnd = 4; p.spines = 6; p.ribs = 0; p.tubeLen = 0; p.clawL = 1.1f; }
             // gaunt, long-limbed, skull-faced humanoid: swept-back smooth cranium, hanging arms, bare ribcage, no tail
-            case NEWBORN -> { p.style = 0; p.domeL = 10; p.domeH = 3.4f; p.domeW = 3.2f; p.headW = 0.85f; p.limb = 0.6f; p.torso = 0.62f; p.armK = 1.5f; p.legK = 1.25f; p.neckK = 1.6f; p.upright = 0.3f; p.bare = true; p.clawL = 1.6f; p.tailSegs = 0; p.ribs = 8; p.spines = 0; p.tubeLen = 0; p.brow = true; p.cheek = true; }
+            case NEWBORN -> { p.style = 0; p.domeL = 8; p.domeH = 3.4f; p.domeW = 3.2f; p.headW = 0.85f; p.limb = 0.6f; p.torso = 0.62f; p.armK = 1.5f; p.legK = 1.25f; p.neckK = 1.6f; p.upright = 0.3f; p.bare = true; p.clawL = 1.6f; p.tailSegs = 0; p.ribs = 8; p.spines = 0; p.tubeLen = 0; p.brow = true; p.cheek = true; }
             case DEACON -> { p.domeL = 17; p.domeH = 3.2f; p.domeW = 3.0f; p.limb = 0.8f; p.armK = 1.15f; p.upright = 0.25f; p.tailSegs = 5; p.tailEnd = 4; p.ribs = 3; p.tubeLen = 0; p.headW = 0.85f; p.neckK = 1.15f; }
             case BOILER -> { p.sac = true; p.domeL = 15; p.domeW = 3.3f; p.torso = 0.8f; p.spines = 9; p.limb = 0.68f; p.armK = 1.25f; p.legK = 1.12f; p.tailEnd = 4; p.ribs = 10; p.neckK = 1.45f; p.upright = 0.12f; }   // gaunt, skeletal frame with a long narrow head
             case PROTOMORPH -> { p.style = 4; p.domeW = 4.4f; p.ribs = 1; p.spines = 5; p.limb = 0.95f; p.tailEnd = 1; p.cheek = true; p.tubeLen = 0; }
@@ -243,168 +232,113 @@ public class XenoModel extends EntityModel<XenoEntity> {
 
     public static LayerDefinition create(Caste c) {
         Sp sp = spec(c);
-        cu = cv = rowH = 0;
         float T = sp.torso * 0.93f, L = sp.limb * 0.86f;       // slimmer frame, closer to the film suit / statue proportions
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        PartDefinition hips = root.addOrReplaceChild("hips", add(box(-3.5f * T, -3f, -4f, 7 * T, 6, 9), -2.5f, -4, -1, 5, 1.5f, 5), PartPose.offset(0, 11, 1));
+        PartDefinition hips = root.addOrReplaceChild("hips", CubeListBuilder.create(), PartPose.offset(0, 11, 1));
 
         // torso
-        CubeListBuilder bodyB = box(-2.55f * T, -9, -2.6f, 5.1f * T, 10, 5.2f);       // narrow waist (hourglass between ribcage and pelvis)
-        add(bodyB, -3.1f * T, -2.6f, -3.1f, 6.2f * T, 2.8f, 6.2f);                       // flare into the pelvis
-        for (int i = 0; i < 5; i++) add(bodyB, -0.9f - (i % 2) * 0.25f, -9f + i * 1.9f, 2.9f, 1.8f + (i % 2) * 0.5f, 1.3f, 1.5f + (i % 2) * 0.6f);   // vertebrae
+        CubeListBuilder bodyB = CubeListBuilder.create();                               // trunk, limbs, neck and face are lofts: see lofts()
+        for (int i = 0; i < 5; i++) knob(bodyB, -0.9f - (i % 2) * 0.25f, -9f + i * 1.9f, 1.9f, 1.8f + (i % 2) * 0.5f, 1.3f, 1.5f + (i % 2) * 0.6f);   // vertebrae
         if (sp.belly) add(bodyB, -3.8f * T, -7, -5, 7.6f * T, 8, 2.4f);               // distended belly
         PartDefinition body = hips.addOrReplaceChild("body", bodyB, PartPose.offset(0, -1, -1));
-        CubeListBuilder chestB = box(-3.8f * T, -8.5f, -3.8f, 7.6f * T, 9, 7.6f);
-        add(chestB, -3.2f * T, -9.4f, -3.2f, 6.4f * T, 1.2f, 6.4f);                      // trapezius slope into the neck
-        add(chestB, -3.0f * T, 0.2f, -3.0f, 6.0f * T, 1.0f, 6.0f);                       // ribcage tapers to the waist
-        add(chestB, -3.4f * T, -7.6f, -4.4f, 6.8f * T, 2.6f, 0.7f); add(chestB, -3.0f * T, -5.0f, -4.4f, 6.0f * T, 2.4f, 0.7f);   // stepped, rounded breastplate
-        for (int i = 0; i < sp.ribs; i++) { float y = -7.5f + i * (8f / Math.max(1, sp.ribs)); add(chestB, -4.3f * T, y, -3.4f, 0.8f, 0.8f, 6.8f); add(chestB, 3.5f * T, y, -3.4f, 0.8f, 0.8f, 6.8f);
-            if (i % 2 == 0) add(chestB, -3.7f * T, y + 0.2f, -4.5f, 7.4f * T, 0.55f, 0.7f);         // rib arches wrapping the front
-        }
-        for (int i = 0; i < 6; i++) add(chestB, -0.9f - (i % 2) * 0.25f, -8.4f + i * 1.4f, 3.8f, 1.8f + (i % 2) * 0.5f, 1.1f, 1.5f + (i % 2) * 0.7f);   // vertebrae
-        add(chestB, -3.3f * T, -8.9f, -4.0f, 6.6f * T, 0.8f, 0.8f); add(chestB, -0.6f, -7.2f, -4.3f, 1.2f, 6.2f, 0.7f);   // collarbone + sternum
-        if (!c.mutant()) add(chestB, -3.4f * T, -10.8f, 0.2f, 6.8f * T, 3.4f, 5.8f);
+        CubeListBuilder chestB = CubeListBuilder.create();
+        for (int i = 0; i < 6; i++) knob(chestB, -0.9f - (i % 2) * 0.25f, -8.4f + i * 1.4f, 3.0f, 1.8f + (i % 2) * 0.5f, 1.1f, 1.5f + (i % 2) * 0.7f);   // vertebrae
         if (c == Caste.BRUTE) for (int i = 0; i < 9; i++) {   // the Brute's mane of tall bone spikes over the shoulders and spine
             float bx = (-4.8f + i * 1.2f) * T, len = 8 + (i * 7 % 4) * 2.2f;
-            add(chestB, bx - 0.5f, -9.5f - len, 0.4f + (i % 3) * 1.4f, 1.0f, len, 1.0f);
+            spike(chestB, bx - 0.5f, -9.5f - len, 0.4f + (i % 3) * 1.4f, 1.0f, len, 1.0f);
         }     // shoulder hump behind the neck, as on the reference renders
-        for (int i = 0; i < sp.spines; i++) { float y = -8.2f + i * (8.4f / Math.max(1, sp.spines)); add(chestB, -0.5f, y, 5.1f, 1, 1.4f, 2.2f + (i % 2) * 1.2f); }
+        for (int i = 0; i < sp.spines; i++) { float y = -8.2f + i * (8.4f / Math.max(1, sp.spines)); spike(chestB, -0.6f, y, 3.7f, 1.2f, 1.5f, 3.6f + (i % 2) * 1.2f); }
         CubeListBuilder quillB = CubeListBuilder.create();
         if (c == Caste.SPIKER) for (int i = 0; i < 16; i++) {   // quill field: long swept-back spikes across the back and shoulders
             float qx = -4.2f * T + (i % 4) * 2.8f * T, qy = -8.5f + (i / 4) * 2.4f, ql = 7 + (i * 5 % 4) * 2.2f;
-            add(quillB, qx, qy, 4.6f, 0.9f, 0.9f, ql); add(quillB, qx + 0.15f, qy + 0.15f, 4.6f + ql, 0.6f, 0.6f, 2.2f);
+            spike(quillB, qx, qy, 4.6f, 1.0f, 1.0f, ql + 2.2f);
         }
-        if (sp.dreads && !c.mutant()) for (int i = 0; i < 4; i++) { float ry = -5.6f + i * 1.8f, rl = 5.4f - i * 0.7f; add(chestB, 4.6f * T, ry, -1.2f, rl, 0.9f, 0.9f); add(chestB, -4.6f * T - rl, ry, -1.2f, rl, 0.9f, 0.9f); }   // ribs jutting out of the flanks (Predalien)
+        if (sp.dreads && !c.mutant()) for (int i = 0; i < 4; i++) { float ry = -5.6f + i * 1.8f, rl = 5.4f - i * 0.7f; spike(chestB, 4.0f * T, ry, -1.2f, rl + 0.6f, 1.0f, 1.0f); spike(chestB, -4.6f * T - rl, ry, -1.2f, rl + 0.6f, 1.0f, 1.0f); }   // ribs jutting out of the flanks (Predalien)
         for (int i = 0; i < sp.plates; i++) {
             add(chestB, -5.6f * T, -9f, -3.2f + i * 0.4f, 3.2f, 1.6f, 6.4f); add(chestB, 2.4f * T, -9f, -3.2f + i * 0.4f, 3.2f, 1.6f, 6.4f);   // pauldrons
-            if (i == 1) { add(chestB, -6.2f * T, -9.8f, -2.2f, 1.2f, 3f, 1.2f); add(chestB, 5f * T, -9.8f, -2.2f, 1.2f, 3f, 1.2f); }          // shoulder spikes
+            if (i == 1) { spike(chestB, -6.0f * T, -12.4f, -2.2f, 1.5f, 4f, 1.5f); spike(chestB, 4.6f * T, -12.4f, -2.2f, 1.5f, 4f, 1.5f); }          // shoulder spikes
         }
         if (sp.carapace) { add(chestB, -4.4f * T, -9.2f, 3.6f, 8.8f * T, 10.5f, 2.2f); add(chestB, -5f * T, -9.8f, 3.2f, 10f * T, 1.6f, 3f); }
         if (sp.belly) add(chestB, -4.4f * T, -2.5f, -4.8f, 8.8f * T, 3.5f, 2f);
         PartDefinition chest = body.addOrReplaceChild("chest", chestB, PartPose.offset(0, -8.5f, 0));
         if (c == Caste.SPIKER) chest.addOrReplaceChild("quills", quillB, PartPose.offset(0, 4f, 0));
-        CubeListBuilder neckB = box(-2 * L, -5, -2 * L, 4 * L, 6, 4 * L);
-        for (int i = 0; i < 3; i++) add(neckB, -2.35f * L, -4.4f + i * 2f, -2.35f * L, 4.7f * L, 0.7f, 4.7f * L);   // cartilage rings
+        CubeListBuilder neckB = CubeListBuilder.create();
         if (sp.rider) {   // a small rider xenomorph perched between the shoulders
             add(chestB, -1.6f, -12.5f, -1.2f, 3.2f, 3.6f, 3.6f); add(chestB, -1.2f, -15f, -2.4f, 2.4f, 2.6f, 5.5f); add(chestB, -0.5f, -15.8f, 0.5f, 1f, 1f, 3f);
             add(chestB, -2.8f, -11.5f, -0.5f, 0.9f, 3.4f, 0.9f); add(chestB, 1.9f, -11.5f, -0.5f, 0.9f, 3.4f, 0.9f);
         }
         if (sp.wings) for (int sg = -1; sg <= 1; sg += 2)   // folded membrane wings
-            chest.addOrReplaceChild(sg > 0 ? "wingL" : "wingR", box(0, 0, 0, 0.8f, 16, 14), PartPose.offsetAndRotation(sg * 4.4f * T, -8.0f, 2.2f, 0.12f, sg * 0.3f, sg * -0.12f));   // folded: hangs down the flank
+            chest.addOrReplaceChild(sg > 0 ? "wingL" : "wingR", bone(-0.6f, -0.6f, -0.6f, 1.2f, 17, 1.2f), PartPose.offsetAndRotation(sg * 4.4f * T, -8.0f, 2.2f, 0.12f, sg * 0.3f, sg * -0.12f));   // folded: hangs down the flank
         PartDefinition neck = chest.addOrReplaceChild("neck", neckB, PartPose.offset(0, -7.5f, 0));
 
         // head
         float hw = sp.headW;
-        CubeListBuilder headB = box(-2.2f * hw, -2.4f, -6, 4.4f * hw, 3.4f, 6);                 // low eyeless face; the dome rides over it from the very front
+        CubeListBuilder headB = CubeListBuilder.create();                 // low eyeless face; the dome rides over it from the very front
         if (!sp.bare) for (int i = 0; i < 4; i++) tooth(headB, (i - 1.5f) * 0.9f * hw - 0.2f, 0.8f, -6.25f, 0.45f, 1.0f + (i % 3 == 0 ? 0 : 0.4f), 0.4f);   // front fangs
-        if (sp.brow) add(headB, -2.5f * hw, -3.2f, -6.3f, 5.0f * hw, 1.0f, 2.5f);
-        if (sp.bare && c == Caste.NEWBORN) { headB.texOffs(0, 96).addBox(-2.0f * hw, -1.9f, -6.35f, 1.5f, 1.3f, 0.5f).addBox(0.5f * hw, -1.9f, -6.35f, 1.5f, 1.3f, 0.5f).addBox(-0.4f, -0.6f, -6.35f, 0.8f, 0.7f, 0.4f); }   // dark eye sockets and nose pit: a skull-like human face
+        if (sp.brow) slab(headB, -2.5f * hw, -3.2f, -6.3f, 5.0f * hw, 1.0f, 2.5f);
+        if (sp.bare && c == Caste.NEWBORN) { headB.texOffs(Sculpt.SOCKET, 0).addBox(-2.0f * hw, -1.9f, -6.35f, 1.5f, 1.3f, 0.5f).addBox(0.5f * hw, -1.9f, -6.35f, 1.5f, 1.3f, 0.5f).addBox(-0.4f, -0.6f, -6.35f, 0.8f, 0.7f, 0.4f); }   // dark eye sockets and nose pit: a skull-like human face
         PartDefinition head = neck.addOrReplaceChild("head", headB, PartPose.offset(0, -4.5f, 0));
-        domeCu = 0;
-        CubeListBuilder domeB = CubeListBuilder.create();
-        if (sp.style != 4) {     // long "banana" cranium: four tapering sections whose top line slopes down toward the back
-            float W = sp.domeW, H = sp.domeH, Ln = sp.domeL;
-            dome(domeB, -W * 0.42f, -2.2f - H * 0.8f, -5.6f, W * 0.84f, H * 0.8f, 6.6f);        // tapered snout section, shorter overhang
-            dome(domeB, -W * 0.3f, -1.9f - H * 0.55f, -6.3f, W * 0.6f, H * 0.55f, 1.0f);
-            int seg = 8;   // smooth arc: eight slim sections whose crown tapers and drops toward the back, like the reference renders
-            for (int i = 0; i < seg; i++) {
-                float t0 = i / (float) seg, tm = (i + 0.5f) / seg;
-                float bottom = -1.6f + 1.15f * tm * tm - 0.2f * tm;                 // underside rises toward the neck
-                float hh = H * (0.85f - 0.42f * (float) Math.pow(tm, 1.25));       // crown height tapers
-                float ww = W * (0.94f - 0.62f * (float) Math.pow(tm, 1.3));        // and narrows
-                dome(domeB, -ww * 0.5f, bottom - hh, 1 + Ln * t0, ww, hh, Ln / seg + 0.12f);
-            }
-        }
-        head.addOrReplaceChild("dome", domeB, PartPose.ZERO);
+        head.addOrReplaceChild("dome", CubeListBuilder.create(), PartPose.ZERO);         // cranium: a loft, see lofts()
         CubeListBuilder rid = CubeListBuilder.create();
-        if (sp.style == 1) for (int i = 0; i < 4; i++) box2(rid, -0.7f, -2.9f - sp.domeH * 0.8f + i * 0.25f, -5.5f + i * 3.4f, 1.4f, 1.2f, 2.8f);
-        if (sp.style == 5) for (int i = 0; i < 6; i++) box2(rid, -0.5f, -4.6f - sp.domeH * 0.8f + (i % 2) * 0.8f + i * 0.2f, -5f + i * 2.4f, 1, 3.2f - (i % 2) * 0.8f, 1);
-        if (sp.cheek) { box2(rid, -3.6f * hw, -2.4f, -4.5f, 1, 1, 3.5f); box2(rid, 2.6f * hw, -2.4f, -4.5f, 1, 1, 3.5f); box2(rid, -3.2f * hw, -1.2f, -2.5f, 0.8f, 0.8f, 2.5f); box2(rid, 2.4f * hw, -1.2f, -2.5f, 0.8f, 0.8f, 2.5f); }
+        if (sp.style == 5) for (int i = 0; i < 6; i++) spike(rid, -0.6f, -4.6f - sp.domeH * 0.8f + (i % 2) * 0.8f + i * 0.2f, -5f + i * 2.4f, 1.2f, 3.6f - (i % 2) * 0.8f, 1.4f);
+        if (sp.cheek) { for (int sg = -1; sg <= 1; sg += 2) { box2(rid, sg * 2.25f * hw - 0.45f, -1.2f, -4.6f, 0.9f, 0.9f, 4.6f); box2(rid, sg * 2.3f * hw - 0.4f, 0.1f, -3.4f, 0.8f, 0.8f, 3.8f); }   // jaw tendons, half sunk into the cheek
+         }
         head.addOrReplaceChild("ridges", rid, PartPose.ZERO);
         CubeListBuilder fanB = CubeListBuilder.create();
         if (sp.style == 2) {   // royal crest: a swept-back armoured hood (centre keel, broad wings, flared rear edge with spines), not a flat board
-            float fw = sp.fan;
-            box2(fanB, -fw * 0.3f, -8.2f, -5, fw * 0.6f, 2.2f, 13);
-            box2(fanB, -fw / 2, -7f, 1, fw, 1.6f, 12);
-            box2(fanB, -fw * 0.42f, -9f, 11, fw * 0.84f, 2f, 7);
-            box2(fanB, -fw * 0.2f, -10.2f, 3, fw * 0.4f, 1.4f, 11);
-            if (sp.fan2) box2(fanB, -fw * 0.62f, -5.6f, 3, fw * 1.24f, 1.2f, 14);      // second, duller and wider under-layer (Empress)
-            for (int i = 0; i < sp.horns; i++) { float x = -fw * 0.42f + 0.4f + i * ((fw * 0.84f - 0.8f) / Math.max(1, sp.horns - 1)); box2(fanB, x - 0.4f, -8.6f - (i % 2) * 0.6f, 17.5f, 0.8f, 0.8f, 4 + (i % 2) * 1.5f); }
+            float fw = sp.fan;                                             // the hood itself is a loft
+            for (int i = 0; i < sp.horns; i++) { float x = -fw * 0.42f + 0.4f + i * ((fw * 0.84f - 0.8f) / Math.max(1, sp.horns - 1)); spike(fanB, x - 0.7f, crestY(x, 17f, fw) - 0.5f, 15.5f, 1.4f, 1.4f, 6.5f + (i % 2) * 2f); }
         }
         head.addOrReplaceChild("fan", fanB, PartPose.rotation(-0.22f, 0, 0));
         CubeListBuilder hornB = CubeListBuilder.create();
         if (sp.style == 3) {   // armoured helmet crest (Crusher/Charger/Brute/King): thick sloped block with a brow overhang, side cheek plates
-            float W = Math.max(5f, sp.domeW) + 2.2f;
-            box2(hornB, -W / 2, -9.2f, -5.5f, W, 5.2f, 10.5f); box2(hornB, -W * 0.42f, -10.6f, -2f, W * 0.84f, 1.6f, 8f);
-            box2(hornB, -W * 0.58f, -4.6f, -7.8f, W * 1.16f, 1.5f, 3.2f);
-            if (c == Caste.CRUSHER || c == Caste.CHARGER) {   // the great shield: a wide plate flaring forward over the face, as on the Colonial Marines Crusher
-                for (int i = 0; i < 4; i++) box2(hornB, -W * (0.8f + 0.28f * i), -9.6f - i * 1.1f, -6.5f - i * 0.5f, W * (1.6f + 0.56f * i), 1.3f, 8.5f);
-                box2(hornB, -W * 1.15f, -9.0f, -10.4f, W * 2.3f, 9.5f, 1.4f); box2(hornB, -W * 0.7f, -11.5f, -10.9f, W * 1.4f, 3.0f, 1.0f);
-            }
-            box2(hornB, -W / 2 - 1.2f, -5.6f, -3.5f, 1.2f, 3.2f, 6f); box2(hornB, W / 2, -5.6f, -3.5f, 1.2f, 3.2f, 6f);
-            if (sp.horns == 2 || sp.horns == 1) {   // great curved horns (Bull Alien): out, up, then tip
-                for (int sg = -1; sg <= 1; sg += 2) {
-                    float hx = sg > 0 ? W / 2 + 0.6f : -W / 2 - 2.6f;
-                    box2(hornB, hx, -6.4f, -3.5f, 2.2f, 2.2f, 2.4f);
-                    box2(hornB, hx + sg * 1.6f, -7.2f, -3.3f, 2.0f, 2.2f, 2.0f);
-                    box2(hornB, hx + sg * 2.8f, -9.6f, -3.2f, 1.7f, 3.2f, 1.7f);
-                    box2(hornB, hx + sg * 3.1f, -13.0f, -3.1f, 1.1f, 3.4f, 1.1f);
-                }
-            } else for (int i = 0; i < sp.horns; i++) {   // crown spikes along the crest
+            float W = Mth.clamp(sp.domeW, 5f, 7f) + 2.2f;
+            if (sp.horns != 2 && sp.horns != 1) for (int i = 0; i < sp.horns; i++) {   // crown spikes along the crest
                 float x = -W * 0.4f + i * (W * 0.8f / Math.max(1, sp.horns - 1));
-                box2(hornB, x - 0.5f, -12.4f - (i % 2) * 1.2f, -0.5f + (i % 3) * 1.2f, 1.0f, 2.2f + (i % 2) * 1.2f, 1.0f);
+                spike(hornB, x - 0.7f, -12f - (i % 2) * 1.6f, -0.5f + (i % 3) * 1.2f, 1.4f, 4.6f + (i % 2) * 1.6f, 1.4f);
             }
         }
         head.addOrReplaceChild("horns", hornB, PartPose.offsetAndRotation(0, -1, -1.5f, -0.1f, 0, 0));
         CubeListBuilder dr = CubeListBuilder.create();
-        if (sp.dreads) for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 6; k++) box2(dr, sd * (3.6f * hw + k * 0.95f) - 0.5f, -1, (k % 3) * 0.7f - 0.5f, 1.0f, 14 + (k & 1) * 4 + (5 - k) * 1.2f, 1.0f);   // ropes of dreadlocks hang from both sides of the skull, over the shoulders
+        if (sp.dreads) for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 6; k++) rope(dr, sd * (3.6f * hw + k * 0.95f) - 0.5f, -1, (k % 3) * 0.7f - 0.5f, 1.0f, 14 + (k & 1) * 4 + (5 - k) * 1.2f, 1.0f);   // ropes of dreadlocks hang from both sides of the skull, over the shoulders
         head.addOrReplaceChild("dreads", dr, PartPose.offsetAndRotation(0, -1.5f, 2.5f, -0.18f, 0, 0));
         CubeListBuilder bulbB = CubeListBuilder.create();
-        if (sp.glowHead) domeCu = 0;
         if (sp.style == 4) {
             float bw = sp.domeW + 1.6f;
-            if (sp.glowHead) { dome(bulbB, -bw / 2, -7.5f, -4, bw, 8, 8); dome(bulbB, -bw * 0.35f, -9.2f, -1, bw * 0.7f, 2, 5.5f); }   // glowing cellular dome uses the reserved cranium strip
-            else if (c == Caste.NEOMORPH) {   // swept-back, tapering hood like the Covenant neomorph: smooth arc from a narrow muzzle over the back of the skull
-                int seg = 8;
-                for (int i = 0; i < seg; i++) {
-                    float tm = (i + 0.5f) / seg, w = bw * (0.55f + 0.35f * (float) Math.sin(Math.PI * Math.min(1f, tm * 1.15f)) - 0.25f * tm), h = 3.4f + 3.6f * (float) Math.sin(Math.PI * Math.min(1f, tm * 1.2f)) - 1.2f * tm;
-                    box2(bulbB, -w / 2, -2.2f - h - 2.4f * tm * tm, -5.5f + i * 2.1f, w, h, 2.3f);
-                }
-            }
-            else { box2(bulbB, -bw / 2, -7.5f, -4, bw, 8, 8); box2(bulbB, -bw * 0.35f, -9.2f, -1, bw * 0.7f, 2, 5.5f); }
-            box2(bulbB, -2, -3.4f, -6.5f, 4, 3, 2.5f);
-            for (int i = 0; i < sp.horns; i++) { float x = -4 + i * (8f / Math.max(1, sp.horns - 1)); box2(bulbB, x, -11f - (i % 2), 0.5f, 0.9f, 3f, 0.9f); }
+            // the skull itself is a loft
+            slab(bulbB, -2, -3.4f, -6.5f, 4, 3, 2.5f);
+            for (int i = 0; i < sp.horns; i++) { float x = -4 + i * (8f / Math.max(1, sp.horns - 1)); spike(bulbB, x, -11f - (i % 2) * 1.5f, 0.5f, 1.2f, 4.5f + (i % 2) * 1.5f, 1.2f); }
         }
         head.addOrReplaceChild("bulb", bulbB, PartPose.ZERO);
 
-        CubeListBuilder jawB = box(-2 * hw, 0, -6, 4 * hw, 1.5f, 8);
+        CubeListBuilder jawB = CubeListBuilder.create();
         for (int i = 0; i < (sp.bare ? 0 : 6); i++) { float th = 0.9f + (i % 2) * 0.6f; tooth(jawB, -1.8f * hw, -th, -5.6f + i * 1.1f, 0.45f, th, 0.45f); tooth(jawB, 1.35f * hw, -th, -5.6f + i * 1.1f, 0.45f, th, 0.45f); }
         if (!sp.bare) for (int i = 0; i < 4; i++) tooth(jawB, (i - 1.5f) * 0.85f * hw - 0.2f, -0.9f, -6.15f, 0.4f, 0.9f, 0.4f);
         if (!sp.bare) for (int i = 0; i < 4; i++) { float th = 0.7f + (i % 2) * 0.4f; tooth(jawB, -1.15f * hw, -th, -4.9f + i * 1.25f, 0.4f, th, 0.4f); tooth(jawB, 0.75f * hw, -th, -4.9f + i * 1.25f, 0.4f, th, 0.4f); }   // second, inner row: the double set of metal teeth
-        if (!sp.bare) { box2(jawB, -1.0f * hw, 1.0f, -6.9f, 2.0f * hw, 1.7f, 2.6f); box2(jawB, -0.6f * hw, 2.4f, -7.3f, 1.2f * hw, 1.0f, 1.6f); }   // pointed chin like the reference renders
-        if (c == Caste.DEACON) jawB.texOffs(0, 116).addBox(-0.7f, -0.4f, -15f, 1.4f, 0.6f, 11f).addBox(-0.5f, -0.2f, -17f, 1.0f, 0.5f, 2.2f);   // long tongue lolling out of the open mouth
+        if (c == Caste.DEACON) jawB.texOffs(Sculpt.ROPE, 0).addBox(-0.7f, -0.4f, -15f, 1.4f, 0.6f, 11f).addBox(-0.5f, -0.2f, -17f, 1.0f, 0.5f, 2.2f);   // long tongue lolling out of the open mouth
         if (sp.sac) box2(jawB, -2.6f, 1.4f, -4.5f, 5.2f, 3.2f, 6);
         head.addOrReplaceChild("jaw", jawB, PartPose.offset(0, 1, 1));
         // pharyngeal jaw: a telescoping, ribbed tube of four tapering segments ending in a ring of needle teeth around a centre fang
-        CubeListBuilder inB = pipe(-1.0f, -0.9f, 0.5f, 2.0f, 1.8f, 9.5f);                    // hidden rear body
-        add(inB, -1.5f, -1.2f, -1.2f, 3.0f, 2.4f, 1.3f);                                         // fleshy collar where it emerges
-        inB.texOffs(0, 96).addBox(-0.95f, -0.85f, -2.2f, 1.9f, 1.7f, 3.0f).addBox(-0.8f, -0.7f, -5.0f, 1.6f, 1.4f, 2.9f).addBox(-0.65f, -0.55f, -7.2f, 1.3f, 1.1f, 2.3f).addBox(-0.5f, -0.45f, -8.8f, 1.0f, 0.9f, 1.7f);
-        for (int k = 0; k < 4; k++) { float z = -2.0f - k * 2.2f, w = 1.1f - k * 0.17f; inB.texOffs(0, 96).addBox(-w - 0.15f, -w * 0.9f - 0.15f, z, 2 * w + 0.3f, 1.8f * w + 0.3f, 0.45f); }   // segment rings
+        CubeListBuilder inB = pipe(-1.0f, -0.9f, 0.5f, 2.0f, 1.8f, 2.6f);                    // hidden rear body
+        knob(inB, -1.5f, -1.2f, -1.2f, 3.0f, 2.4f, 1.3f);                                         // fleshy collar where it emerges
+        inB.texOffs(Sculpt.TUBE, 0).addBox(-0.95f, -0.85f, -2.2f, 1.9f, 1.7f, 3.0f).addBox(-0.8f, -0.7f, -5.0f, 1.6f, 1.4f, 2.9f).addBox(-0.65f, -0.55f, -7.2f, 1.3f, 1.1f, 2.3f).addBox(-0.5f, -0.45f, -8.8f, 1.0f, 0.9f, 1.7f);
+        for (int k = 0; k < 4; k++) { float z = -2.0f - k * 2.2f, w = 1.1f - k * 0.17f; inB.texOffs(Sculpt.TUBE, 0).addBox(-w - 0.15f, -w * 0.9f - 0.15f, z, 2 * w + 0.3f, 1.8f * w + 0.3f, 0.45f); }   // segment rings
         for (int i = 0; i < 3; i++) { tooth(inB, -1.0f, -0.2f, -2.4f - i * 2.2f, 0.35f, 0.7f, 0.4f); tooth(inB, 0.65f, -0.2f, -2.4f - i * 2.2f, 0.35f, 0.7f, 0.4f); }   // side teeth rows
         tooth(inB, -0.7f, -0.7f, -10.0f, 0.35f, 0.35f, 1.3f); tooth(inB, 0.35f, -0.7f, -10.0f, 0.35f, 0.35f, 1.3f); tooth(inB, -0.7f, 0.25f, -10.0f, 0.35f, 0.35f, 1.3f); tooth(inB, 0.35f, 0.25f, -10.0f, 0.35f, 0.35f, 1.3f);
         tooth(inB, -0.2f, -0.2f, -10.6f, 0.4f, 0.4f, 1.8f);                                      // centre fang
         head.addOrReplaceChild("inner", inB, PartPose.offset(0, 0.4f, -1.5f));
         CubeListBuilder upT = CubeListBuilder.create();
         for (int i = 0; i < (sp.bare ? 0 : 5); i++) { float th = 1.0f + ((i + 1) % 2) * 0.6f; tooth(upT, -2 * hw, 0.9f, -5.7f + i * 1.2f, 0.45f, th, 0.45f); tooth(upT, 1.55f * hw, 0.9f, -5.7f + i * 1.2f, 0.45f, th, 0.45f); }
-        if (sp.mand) { box2(upT, -4f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); box2(upT, 2.7f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); box2(upT, -3.2f * hw, -0.4f, -9.5f, 0.8f, 0.8f, 2); box2(upT, 2.4f * hw, -0.4f, -9.5f, 0.8f, 0.8f, 2); }
+        if (sp.mand) { box2(upT, -4f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); box2(upT, 2.7f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); claw(upT, -3.6f * hw, -0.5f, -10.6f, 1.1f, 1.1f, 3.2f); claw(upT, 2.5f * hw, -0.5f, -10.6f, 1.1f, 1.1f, 3.2f); }
         if (!sp.bare) for (int i = 0; i < 4; i++) { float th = 0.7f + ((i + 1) % 2) * 0.4f; tooth(upT, -1.15f * hw, 0.9f, -4.7f + i * 1.25f, 0.4f, th, 0.4f); tooth(upT, 0.75f * hw, 0.9f, -4.7f + i * 1.25f, 0.4f, th, 0.4f); }
         head.addOrReplaceChild("upperTeeth", upT, PartPose.ZERO);
 
         // back pipes
-        float tl = Math.max(0.1f, sp.tubeLen);
-        CubeListBuilder pl = pipe(-1.15f, -1.2f, 0, 2.3f, 2.3f, tl), pr = pipe(-1.15f, -1.2f, 0, 2.3f, 2.3f, tl);
-        for (int i = 0; i * 2.6f < tl - 1; i++) { pl.addBox(-1.5f, -1.55f, 0.8f + i * 2.6f, 3.0f, 3.0f, 0.5f); pr.addBox(-1.5f, -1.55f, 0.8f + i * 2.6f, 3.0f, 3.0f, 0.5f); }   // ribbed rings
+        float tl = c.tubes ? sp.tubeLen * 0.78f : 0;
+        CubeListBuilder pl = CubeListBuilder.create(), pr = CubeListBuilder.create();
+        if (tl > 0) { ring(pl, -1.15f, -1.2f, 0, 2.3f, 2.3f, tl); ring(pr, -1.15f, -1.2f, 0, 2.3f, 2.3f, tl); }
+        for (int i = 0; i * 2.6f < tl - 1; i++) { knob(pl, -1.5f, -1.55f, 0.8f + i * 2.6f, 3.0f, 3.0f, 0.9f); knob(pr, -1.5f, -1.55f, 0.8f + i * 2.6f, 3.0f, 3.0f, 0.9f); }   // ribbed rings
         PartDefinition tubL = chest.addOrReplaceChild("tubeL", pl, PartPose.offsetAndRotation(2 * T, -6.5f, 3.6f, 0.25f, 0.1f, 0));
         PartDefinition tubR = chest.addOrReplaceChild("tubeR", pr, PartPose.offsetAndRotation(-2 * T, -6.5f, 3.6f, 0.25f, -0.1f, 0));
         if (tl > 4) {   // tubes curve: a tapered tip segment bends up and out at the end
@@ -420,19 +354,15 @@ public class XenoModel extends EntityModel<XenoEntity> {
         for (int s = 0; s < 2; s++) {
             float sx = s == 0 ? 1 : -1;
             String n = s == 0 ? "L" : "R";
-            CubeListBuilder ab = box(-1.8f * L, -1, -1.8f * L, 3.6f * L, 4.8f, 3.6f * L);      // upper arm tapers toward the elbow
-            add(ab, -1.4f * L, 3.6f, -1.4f * L, 2.8f * L, 5.9f, 2.8f * L);
-            if (sp.elbow) add(ab, -0.5f, 6.5f, 1.4f * L, 1, 1, 3.4f);
+            CubeListBuilder ab = CubeListBuilder.create();
+            if (sp.elbow) spike(ab, -0.6f, 6.5f, 1.0f * L, 1.2f, 1.3f, 4.2f);
             PartDefinition a = chest.addOrReplaceChild("arm" + n, ab, PartPose.offset(sx * 5 * T, -6.5f, 0));
-            a.addOrReplaceChild("elbow", box(-1.6f * L, -1.6f * L, -1.6f * L, 3.2f * L, 3.2f * L, 3.2f * L), PartPose.offsetAndRotation(0, 8.5f, 0, 0.785f, 0, 0.785f));   // rounded joint caps
-            a.addOrReplaceChild("shoulder", box(-1.9f * L, -1.9f * L, -1.9f * L, 3.8f * L, 3.8f * L, 3.8f * L), PartPose.offsetAndRotation(0, -0.4f, 0, 0.785f, 0, 0.785f));
-            CubeListBuilder fb = box(-1.85f * L, 0, -1.85f * L, 3.7f * L, 5.2f, 3.7f * L);     // forearm: heavy muscle belly (as on the reference renders), then a slim wrist
-            add(fb, -1.0f * L, 4.8f, -1.0f * L, 2.0f * L, 5.4f, 2.0f * L);
+            CubeListBuilder fb = CubeListBuilder.create();
             add(fb, -0.3f, 1.2f, -1.3f * L - 0.45f, 0.6f, 6.5f, 0.6f);                 // bone ridge
-            if (sp.blade) add(fb, -0.4f, 0.5f, 1.1f * L, 0.8f, 10.5f, 1.6f);
+            if (sp.blade) slab(fb, -0.4f, 0.5f, 1.1f * L, 0.8f, 10.5f, 1.9f);
             PartDefinition f = a.addOrReplaceChild("fore", fb, PartPose.offset(0, 8.5f, 0));
             float fl = 3.8f * sp.clawL;
-            PartDefinition hd = f.addOrReplaceChild("hand", box(-1.6f * L, 0, -2.5f, 3.2f * L, 1.6f, 4.5f), PartPose.offset(0, 10f, 0));
+            PartDefinition hd = f.addOrReplaceChild("hand", CubeListBuilder.create(), PartPose.offset(0, 10f, 0));
             for (int k = 0; k < 4; k++) {   // canon hand: three long two-jointed fingers + opposed thumb; each finger curls at two joints
                 boolean th = k == 3;
                 float fx = th ? (sx > 0 ? 1.45f * L : -2.05f * L) : (k - 1) * 1.05f * L - 0.3f;
@@ -440,28 +370,24 @@ public class XenoModel extends EntityModel<XenoEntity> {
                 PartDefinition fg = hd.addOrReplaceChild("f" + k, add(box(0, 0, -p1, w0, 0.7f, p1), -0.1f, -0.45f, -0.3f, 0.8f, 0.7f, 1.0f),
                     PartPose.offsetAndRotation(fx, th ? 0.2f : 0.3f, th ? -1.6f : -2.4f, 0.1f, th ? (sx > 0 ? 0.5f : -0.5f) : (k - 1) * 0.12f, 0));
                 CubeListBuilder dc = box(0.05f, 0.1f, -(p2 + 0.4f), 0.5f, 0.55f, p2 + 0.4f);
-                if (!sp.singleNail || k == 1) add(dc, 0.1f, 0.3f, -(p2 + 0.4f) - 1.2f, 0.35f, 0.4f, 1.2f);
+                if (!sp.singleNail || k == 1) claw(dc, -0.02f, 0.05f, -(p2 + 0.4f) - 1.9f, 0.62f, 0.62f, 2.3f);
                 fg.addOrReplaceChild("d", dc, PartPose.offset(0, 0, -p1));
             }
-            PartDefinition a2 = chest.addOrReplaceChild("arm2" + n, box(-1, -1, -1, 2, 5, 2), PartPose.offset(sx * 3.6f * T, -3.5f, -2.5f));
-            a2.addOrReplaceChild("fore", add(box(-0.8f, 0, -0.8f, 1.6f, 5, 1.6f), -1.2f, 5, -2.2f, 2.4f, 1, 3), PartPose.offset(0, 4.5f, 0));
+            PartDefinition a2 = chest.addOrReplaceChild("arm2" + n, c.extraArms ? box(-1, -1, -1, 2, 5.6f, 2) : CubeListBuilder.create(), PartPose.offset(sx * 3.6f * T, -3.5f, -2.5f));
+            a2.addOrReplaceChild("fore", c.extraArms ? claw(claw(claw(add(box(-0.8f, -0.4f, -0.8f, 1.6f, 5.8f, 1.6f), -1.2f, 5, -1.2f, 2.4f, 1, 2), -1.1f, 5.1f, -4.6f, 0.7f, 0.7f, 3.8f), -0.35f, 5.1f, -5f, 0.7f, 0.7f, 4.2f), 0.4f, 5.1f, -4.6f, 0.7f, 0.7f, 3.8f) : CubeListBuilder.create(), PartPose.offset(0, 4.5f, 0));
         }
         // legs
         for (int s = 0; s < 2; s++) {
             float sx = s == 0 ? 1 : -1;
             String n = s == 0 ? "L" : "R";
-            CubeListBuilder tb = box(-2.4f * L, -1, -2.5f * L, 4.8f * L, 5.5f, 5.0f * L);      // thigh: heavy top, slim knee
-            add(tb, -1.8f * L, 4.0f, -1.9f * L, 3.6f * L, 4.6f, 3.8f * L);
-            if (sp.knee) add(tb, -0.5f, 7f, -3.2f * L - 2, 1, 1.4f, 2.4f);
+            CubeListBuilder tb = CubeListBuilder.create();
+            if (sp.knee) spike(tb, -0.7f, 6.6f, -3.2f * L - 2, 1.4f, 1.6f, 3.4f);
             PartDefinition t = hips.addOrReplaceChild("thigh" + n, tb, PartPose.offset(sx * 4.2f * T, 0, 1));
-            t.addOrReplaceChild("knee", box(-1.7f * L, -1.7f * L, -1.7f * L, 3.4f * L, 3.4f * L, 3.4f * L), PartPose.offsetAndRotation(0, 8f, 0, 0.785f, 0, 0.785f));
-            CubeListBuilder shB = box(-1.7f * L, -0.5f, -1.7f * L, 3.4f * L, 4.2f, 3.4f * L);   // shin: calf bulge, slim ankle
-            add(shB, -1.15f * L, 3.5f, -1.15f * L, 2.3f * L, 5.0f, 2.3f * L);
-            add(shB, -0.4f, 0.8f, 1.5f * L, 0.8f, 5.5f, 0.8f);                           // calf ridge
+            CubeListBuilder shB = CubeListBuilder.create();
             PartDefinition sh = t.addOrReplaceChild("shin", shB, PartPose.offset(0, 8, 0));
-            CubeListBuilder ft = box(-1.8f * L, 0, -5, 3.6f * L, 1.6f, 6.5f);
-            for (int k = -1; k <= 1; k++) { add(ft, k * 1.1f * L - 0.4f, 0.4f, -7.5f, 0.8f, 1, 3); add(ft, k * 1.1f * L - 0.25f, 0.55f, -8.6f, 0.5f, 0.5f, 1.2f); }   // toes with claw tips
-            add(ft, -0.4f, 0.2f, 1.4f, 0.8f, 1.2f, 1.8f);                                // heel spur
+            CubeListBuilder ft = CubeListBuilder.create();
+            for (int k = -1; k <= 1; k++) { knob(ft, k * 1.15f * L - 0.5f, 0.3f, -7.3f, 1.0f, 1.2f, 3.4f); claw(ft, k * 1.15f * L - 0.38f, 0.2f, -9.4f, 0.76f, 0.8f, 2.6f); }   // toes with claw tips
+            claw(ft, -0.5f, 0.1f, 0.9f, 1.0f, 1.2f, 2.9f);                                // heel spur
             sh.addOrReplaceChild("foot", ft, PartPose.offset(0, 8, 0));
         }
         if (c.attacks.contains(Attack.LAY)) {   // ovipositor: a ribbed tube under the tail root that unfolds during egg-laying, with an egg bulge sliding down it
@@ -472,32 +398,189 @@ public class XenoModel extends EntityModel<XenoEntity> {
         }
         // tail
         int N = Math.max(1, sp.tailSegs);
-        float taper = 0.42f * 8f / N;
-        PartDefinition tp = hips.addOrReplaceChild("tail0", box(-2.4f * sp.tailT, -2.4f * sp.tailT, 0, 4.8f * sp.tailT, 4.8f * sp.tailT, 7), PartPose.offset(0, -0.5f, 4.5f));
+        PartDefinition tp = hips.addOrReplaceChild("tail0", sp.tailSegs == 0 ? CubeListBuilder.create() : bone(-2.4f * sp.tailT, -2.4f * sp.tailT, -1.2f, 4.8f * sp.tailT, 4.8f * sp.tailT, 8.4f), PartPose.offset(0, -0.5f, 4.5f));
         for (int i = 1; i < TAIL; i++) {
-            float w = Math.max(1.2f, (4.4f - i * taper) * sp.tailT);
-            CubeListBuilder cb = box(-w / 2, -w / 2, 0, w, w, 7);
-            add(cb, -w * 0.18f, -w / 2 - (c == Caste.GODZILLAMORPH ? 3.4f : 0.5f), 2.2f, w * 0.36f, c == Caste.GODZILLAMORPH ? 3.6f : 0.6f, 1.6f); add(cb, -w * 0.12f, w / 2 - 0.1f, 2.6f, w * 0.24f, 0.5f, 1.2f);   // serrated ridges
-            if (i == N - 1) tailEnd(cb, sp.tailEnd, w);
+            float w = Math.max(1.1f, (4.6f - 3.5f * (float) Math.pow((float) i / Math.max(1, Math.min(N, TAIL) - 1), 0.85)) * sp.tailT);
+            if (i >= sp.tailSegs) { tp = tp.addOrReplaceChild("tail" + i, CubeListBuilder.create(), PartPose.offset(0, 0, 7)); continue; }
+            CubeListBuilder cb = bone(-w / 2, -w / 2, -0.4f, w, w, 7.6f);
+            if (c != Caste.GODZILLAMORPH) spike(cb, -w * 0.16f, -w * 0.5f - 1.0f, 1.8f, w * 0.32f, 1.6f, 1.5f);    // serrated crest
+            if (i == Math.min(N, TAIL) - 1) tailEnd(cb, sp.tailEnd, w);
             tp = tp.addOrReplaceChild("tail" + i, cb, PartPose.offset(0, 0, 7));
         }
         mutantParts(c, chest, head, T, L);
         godzillaFins(c, hips, chest);
-        return LayerDefinition.create(mesh, 256, 128);
+        return LayerDefinition.create(mesh, TEX, TEX);
+    }
+
+    // ------------------------------------------------------------------ free-form skin
+    private static float bump(float t) { return Mth.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))); }      // 0..1 -> quarter-circle rise
+    /** Closed ring in the x/y plane at z: half width, crown and belly heights around the widest line; pow > 1 pinches the sides to an edge. */
+    static float[][] oval(int K, float cx, float cy, float z, float hw, float up, float down, float pow) {
+        float[][] r = new float[K][];
+        for (int k = 0; k < K; k++) { float a = k * Mth.TWO_PI / K, cs = Mth.cos(a), sn = Mth.sin(a); r[k] = new float[]{cx + hw * Math.signum(cs) * (float) Math.pow(Math.abs(cs), pow), cy - (sn > 0 ? up : down) * sn, z}; }
+        return r;
+    }
+    /** The long eyeless cranium: rounded brow, smooth crown dropping and narrowing toward the back; ridged castes get lengthwise flutes. */
+    private static Sculpt.Loft cranium(float W, float H, float Ln, float flute, int kind) {
+        int n = 13, K = 16; float zf = -6.9f, zb = 1 + Ln; float[][][] g = new float[n][][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), z = zf + (zb - zf) * (float) Math.pow(t, 1.35), tm = Mth.clamp((z - 1) / Ln, 0, 1);
+            float front = bump(Mth.clamp((z - zf + 0.35f) / 6.5f, 0, 1)), back = bump(Mth.clamp((zb - z + 0.25f) / (Ln * 0.3f), 0, 1)), e = front * back;
+            float bottom = -0.5f + 2.6f * tm * tm - 0.9f * tm + (1 - front) * 0.2f, hh = H * (1.12f - 0.42f * (float) Math.pow(tm, 1.3)), hw = W * (0.58f - 0.32f * (float) Math.pow(tm, 1.3));
+            float side = bottom - hh * 0.3f;
+            g[i] = oval(K, 0, side, z, hw * (0.25f + 0.75f * e), hh * 0.74f * (0.2f + 0.8f * e), hh * 0.3f * e, 0.85f);
+            if (flute > 0) for (int k = 1; k < K / 2; k += 2) { g[i][k][1] += flute * hh * e; g[i][k][0] *= 1 - flute * 0.7f; }
+        }
+        return new Sculpt.Loft(kind, g, true, true);
+    }
+    private static float crestY(float x, float z, float fw) { float t = Mth.clamp((z + 7) / 25f, 0, 1), k = x / (fw * 0.5f); return -2.2f - 8.6f * Mth.sin(t * 1.7f) + (4.2f - 1.8f * t) * k * k; }
+    /** Royal hood: a thin arched shield sweeping up and back from the brow, its rear rim cut into lobes. */
+    private static Sculpt.Loft crest(float fw, int lobes, float dy, float len) {
+        int n = 10, K = 24; float[][][] g = new float[n][K][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), z = -7 + 25 * len * t, hw = fw * (0.15f + 0.36f * (float) Math.pow(Mth.sin(Math.min(1, t * 1.25f) * Mth.HALF_PI), 1.2) - 0.06f * t * t), th = 2.4f * (1 - 0.8f * t);
+            for (int k = 0; k < K; k++) {
+                float a = k * Mth.TWO_PI / K, cs = Mth.cos(a), sn = Mth.sin(a), x = hw * cs, q = Math.abs(cs), rim = t * t * t * 3.2f * Mth.abs(Mth.cos(cs * lobes * Mth.HALF_PI)) - 1.6f * t * q * q;
+                g[i][k] = new float[]{x, crestY(x, -7 + 25 * t, fw) + dy - th * sn * (1 - 0.6f * q) * (sn < 0 ? 1 + 1.7f * Mth.sin(t * Mth.PI) * (1 - q) : 1) - 0.5f * t * Mth.abs(Mth.cos(cs * lobes * Mth.HALF_PI)) * Math.max(0, sn), z + rim};
+            }
+        }
+        return new Sculpt.Loft(Sculpt.CREST, g, true, true);
+    }
+    /** Battering crest (Crusher, King, Titan...): a heavy wedge, blunt over the snout and flaring back over the neck. */
+    private static Sculpt.Loft helmet(float W, float len, boolean ram) {
+        int n = 10, K = 20; float z0 = ram ? -10.5f : -8, z1 = ram ? 15 : Math.min(12, 4 + len * 0.65f); float[][][] g = new float[n][K][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), z = z0 + (z1 - z0) * t, fr = bump(Mth.clamp(t * 4.5f + 0.12f, 0, 1));
+            float hw = W * (ram ? 0.55f + 0.85f * (float) Math.pow(t, 0.9) : 0.37f + 0.2f * Mth.sin(t * 2.4f)) * (0.55f + 0.45f * fr), top = -3.4f - (ram ? 8.2f : 4.4f) * Mth.sin(Math.min(1, t * (ram ? 1.0f : 1.35f)) * Mth.HALF_PI), th = (ram ? 3.6f : 4.4f) * (1 - 0.6f * t) * fr, droop = ram ? 4.6f * (0.45f + 0.55f * t) : 0.5f - 3.4f * t * t - top, root = fr * ((ram ? -1.6f : -0.6f) - (ram ? 9f : 3.5f) * Mth.square(Mth.clamp((z - 1) / (z1 - 1), 0, 1)));   // the underside stays seated on the skull, lifting only behind it
+            for (int k = 0; k < K; k++) {
+                float a = k * Mth.TWO_PI / K, cs = Mth.cos(a), sn = Mth.sin(a), q = Math.abs(cs);
+                g[i][k] = new float[]{hw * Math.signum(cs) * (float) Math.pow(q, 0.8), sn > 0 ? top + droop * (float) Math.pow(q, ram ? 2.4 : 1.9) - 0.35f * th * sn : Mth.lerp(smooth((0.86f - q) / 0.32f), top + droop * (float) Math.pow(q, ram ? 2.4 : 1.9), Math.max(top + th, root)), z - (ram ? 3.0f : 2.4f) * t * q * q};
+            }
+        }
+        return new Sculpt.Loft(Sculpt.CREST, g, true, true);
+    }
+    private static Sculpt.Loft horn(float sg, float x0, float k0) {              // out, up, and forward to a point
+        int n = 8; float[][][] g = new float[n][][];
+        for (int i = 0; i < n; i++) { float t = i / (n - 1f), r = 1.7f * k0 * (1 - 0.94f * t); g[i] = oval(8, sg * (x0 + 5.6f * k0 * Mth.sin(t * 1.35f)), -5.4f - 9.5f * k0 * (float) Math.pow(t, 1.5), -2.3f - 3.5f * t * t, r, r, r, 1); if (i > 0) for (float[] p : g[i]) { float dy = (p[1] - (-5.4f - 9.5f * k0 * (float) Math.pow(t, 1.5))); p[0] += sg * dy * 0.55f * t; } }
+        return new Sculpt.Loft(Sculpt.CREST, g, true, true);
+    }
+    private static Sculpt.Loft leaf(float cx, float yaw, float hh, float z0, float len) {     // tail blade: a double-edged leaf with a thick keel
+        int n = 9; float[][][] g = new float[n][8][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), z = z0 + len * t, h = hh * (float) Math.pow(Mth.sin((float) Math.pow(t, 0.62) * Mth.PI), 0.9) + 0.55f * (1 - t) + 0.05f, th = 0.75f * (1 - 0.85f * t);
+            for (int k = 0; k < 8; k++) { float a = k * Mth.TWO_PI / 8, cs = Mth.cos(a), sn = Mth.sin(a); g[i][k] = new float[]{cx + yaw * (z - z0) + th * Math.signum(cs) * (float) Math.pow(Math.abs(cs), 1.7), h * sn, z}; }
+        }
+        return new Sculpt.Loft(Sculpt.BLADE, g, true, true);
+    }
+    private static Sculpt.Loft wing() {                                           // folded bat wing hanging down the flank, trailing edge scalloped between the fingers
+        int n = 12, K = 12; float[][][] g = new float[n][K][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), y = 19 * t, lead = -0.4f + 1.5f * t, trail = 15.5f * (1 - 0.8f * t * t) - 2.4f * Math.abs(Mth.sin(t * 3 * Mth.PI)), mid = (lead + trail) / 2, h = (trail - lead) / 2;
+            for (int k = 0; k < K; k++) { float a = k * Mth.TWO_PI / K, cs = Mth.cos(a), sn = Mth.sin(a); g[i][k] = new float[]{0.3f * sn, y, mid + h * cs}; }
+        }
+        return new Sculpt.Loft(Sculpt.MEMBRANE, g, true, true);
+    }
+    /** Smoothly interpolated profile: rows {along, ...values}, sampled at n rings. */
+    private static float[][] sweep(float[][] row, int n) {
+        float[][] o = new float[n][row[0].length]; float a = row[0][0], b = row[row.length - 1][0];
+        for (int i = 0; i < n; i++) {
+            float x = a + (b - a) * i / (n - 1); int j = 0; while (j < row.length - 2 && (b > a ? x > row[j + 1][0] : x < row[j + 1][0])) j++;
+            float t = Mth.clamp((x - row[j][0]) / (row[j + 1][0] - row[j][0]), 0, 1); o[i][0] = x;
+            for (int k = 1; k < row[0].length; k++) {                                // Catmull-Rom, so muscles swell instead of kinking
+                float p0 = row[Math.max(0, j - 1)][k], p1 = row[j][k], p2 = row[j + 1][k], p3 = row[Math.min(row.length - 1, j + 2)][k];
+                o[i][k] = 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+            }
+        }
+        return o;
+    }
+    /** Rings stacked along y from rows {y, halfWidth, front, back}; relief carves ribs (period per, amplitude amp, sloping with |x|). */
+    static Sculpt.Loft column(int kind, float[][] rows, int n, int K, float sx, float sz, float per, float amp, float slope, float keel) {
+        float[][] q = sweep(rows, n); float[][][] g = new float[n][K][];
+        for (int i = 0; i < n; i++) for (int k = 0; k < K; k++) {
+            float a = k * Mth.TWO_PI / K, cs = Mth.cos(a), sn = Mth.sin(a), x = q[i][1] * sx * Math.signum(cs) * (float) Math.pow(Math.abs(cs), 0.86), z = -sz * (sn > 0 ? q[i][2] : q[i][3]) * Math.signum(sn) * (float) Math.pow(Math.abs(sn), 0.86);
+            float e = Mth.clamp(Math.min(i, n - 1 - i) / 3f, 0, 1), r = 1 + (amp == 0 ? 0 : amp * e * Mth.cos(Mth.TWO_PI * (q[i][0] + slope * Math.abs(x)) / per) * (1 - 0.7f * Math.max(0, -sn)));
+            if (keel > 0 && sn > 0.9f) z -= keel * e;
+            g[i][k] = new float[]{x * r, q[i][0], z * r};
+        }
+        return new Sculpt.Loft(kind, g, true, true);
+    }
+    /** Rings stacked along z from rows {z, halfWidth, top, bottom}. */
+    static Sculpt.Loft beam(int kind, float[][] rows, int n, int K, float sx, float pow) {
+        float[][] q = sweep(rows, n); float[][][] g = new float[n][][];
+        for (int i = 0; i < n; i++) { float mid = (q[i][2] + q[i][3]) / 2, h = Math.max(0.05f, (q[i][3] - q[i][2]) / 2); g[i] = oval(K, 0, mid, q[i][0], q[i][1] * sx, h, h, pow); for (float[] p : g[i]) p[1] = mid + h * Math.signum(p[1] - mid) * (float) Math.pow(Math.min(1, Math.abs(p[1] - mid) / h), pow); }
+        return new Sculpt.Loft(kind, g, true, true);
+    }
+    /** Dorsal plate in the sagittal plane, jagged like a maple leaf. up: grows along -y (hips, tail); otherwise along +z (upright back). */
+    private static Sculpt.Loft fin(float h, float w, boolean up) {
+        int n = 10; float[][][] g = new float[n][8][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), jag = 1 + 0.32f * ((i & 1) == 0 ? 1 : -1) * Mth.sin(t * Mth.PI), hw = w * ((0.62f + 0.75f * t) * (1 - (float) Math.pow(t, 2.2)) * jag + 0.03f), th = 0.75f * (1 - 0.88f * t), sweep = -0.35f * w * t * t;
+            for (int k = 0; k < 8; k++) { float a = k * Mth.TWO_PI / 8, cs = Mth.cos(a), sn = Mth.sin(a), x = th * Math.signum(cs) * (float) Math.pow(Math.abs(cs), 1.6), s = hw * sn, r = -0.8f + (h + 0.8f) * t; g[i][k] = up ? new float[]{x, -r, s - sweep} : new float[]{x, s + sweep, r}; }
+        }
+        return new Sculpt.Loft(Sculpt.FIN, g, true, true);
+    }
+    private static void anatomy(Caste c, Sp sp, java.util.function.BiConsumer<String, Sculpt.Loft> put) {
+        float T = sp.torso * 0.93f, L = sp.limb * 0.86f, dz = Mth.sqrt(T), hw = sp.headW; String chest = "hips/body/chest", head = chest + "/neck/head";
+        float ribs = sp.ribs == 0 ? 0 : 0.03f + 0.009f * Math.min(8, sp.ribs), hump = c.mutant() || sp.bare ? 0 : 1;
+        put.accept(chest, column(Sculpt.TRUNK, new float[][]{{-10.9f, 1.2f, 0.9f, 2.0f + 1.2f * hump}, {-9.5f, 2.7f, 2.5f, 3.3f + 1.2f * hump}, {-7.8f, 3.75f, 3.7f, 3.8f + 0.6f * hump}, {-5f, 3.9f, 4.2f, 3.8f}, {-2f, 3.45f, 3.9f, 3.4f}, {0.3f, 2.75f, 3.0f, 2.9f}, {1.7f, 2.2f, 2.3f, 2.4f}}, 31, 18, T, dz, 1.55f, ribs, 0.3f, 0.35f));
+        put.accept("hips/body", column(Sculpt.TRUNK, new float[][]{{-10f, 1.9f, 1.9f, 2.0f}, {-8f, 2.35f, 2.35f, 2.4f}, {-5f, 2.25f, 2.2f, 2.4f}, {-2.4f, 2.7f, 2.6f, 2.8f}, {0.4f, 3.0f, 2.9f, 3.0f}, {1.9f, 2.2f, 2.1f, 2.4f}}, 23, 14, T, dz, 1.3f, sp.ribs == 0 ? 0 : 0.045f, -0.12f, 0));
+        put.accept("hips", column(Sculpt.TRUNK, new float[][]{{-4.4f, 1.6f, 1.6f, 2.4f}, {-3f, 3.0f, 3.3f, 4.2f}, {-0.6f, 3.6f, 4.1f, 5.0f}, {1.6f, 2.9f, 3.4f, 4.3f}, {3.4f, 1.1f, 1.3f, 1.8f}}, 11, 14, T, dz, 1, 0, 0, 0));
+        put.accept(chest + "/neck", column(Sculpt.NECK, new float[][]{{2.2f, 1.9f, 1.9f, 2.1f}, {0, 2.15f, 2.1f, 2.5f}, {-2.5f, 1.85f, 1.8f, 2.1f}, {-5f, 1.75f, 1.7f, 1.9f}, {-6f, 1.2f, 1.2f, 1.3f}}, 21, 12, L * 1.02f, L * 1.02f, 1.15f, sp.bare ? 0.02f : 0.075f, 0, 0));
+        put.accept(head, beam(Sculpt.FACE, new float[][]{{1.6f, 1.3f, -2.0f, 0.4f}, {0.2f, 2.35f, -3.0f, 1.0f}, {-2f, 2.4f, -3.0f, 1.1f}, {-4.2f, 2.2f, -2.6f, 1.1f}, {-5.7f, 1.85f, -2.1f, 1.05f}, {-6.6f, 1.15f, -1.3f, 0.85f}}, 12, 14, hw, 0.8f));
+        put.accept(head + "/jaw", beam(Sculpt.JAW, new float[][]{{2.6f, 1.0f, 0.1f, 1.3f}, {1f, 2.1f, -0.25f, 1.6f}, {-1.5f, 2.15f, 0, 1.6f}, {-4f, 1.95f, 0, 1.7f}, {-5.8f, 1.55f, 0.05f, sp.bare ? 1.6f : 2.2f}, {-6.8f, 0.95f, 0.35f, sp.bare ? 1.4f : 2.7f}, {-7.4f, 0.35f, 0.9f, sp.bare ? 1.2f : 2.3f}}, 13, 12, hw, 0.8f));
+        for (String n : new String[]{"L", "R"}) {
+            put.accept(chest + "/arm" + n, column(Sculpt.LIMB, new float[][]{{-2.1f, 0.6f, 0.6f, 0.6f}, {-1.2f, 1.55f, 1.55f, 1.55f}, {0.3f, 1.95f, 1.95f, 1.9f}, {2.4f, 1.65f, 1.75f, 1.6f}, {4.8f, 1.2f, 1.25f, 1.2f}, {7.2f, 1.05f, 1.0f, 1.2f}, {8.5f, 1.25f, 1.15f, 1.45f}, {9.7f, 0.7f, 0.7f, 0.8f}}, 13, 10, L, L, 1, 0, 0, 0));
+            put.accept(chest + "/arm" + n + "/fore", column(Sculpt.LIMB, new float[][]{{-1.1f, 0.6f, 0.6f, 0.8f}, {0, 1.2f, 1.2f, 1.35f}, {1.8f, 1.6f, 1.7f, 1.5f}, {3.6f, 1.45f, 1.5f, 1.35f}, {6f, 0.98f, 1.0f, 0.95f}, {8.6f, 0.8f, 0.8f, 0.8f}, {10.2f, 0.95f, 0.85f, 0.9f}, {11f, 0.5f, 0.5f, 0.5f}}, 13, 10, L, L, 1, 0, 0, 0));
+            put.accept(chest + "/arm" + n + "/fore/hand", beam(Sculpt.PAW, new float[][]{{2.0f, 0.5f, 0.3f, 1.2f}, {1.2f, 1.0f, -0.2f, 1.5f}, {-0.4f, 1.4f, -0.15f, 1.6f}, {-1.9f, 1.6f, 0.05f, 1.5f}, {-3f, 1.2f, 0.4f, 1.2f}}, 7, 10, L, 0.9f));
+            put.accept("hips/thigh" + n, column(Sculpt.LIMB, new float[][]{{-2f, 1.0f, 1.1f, 1.1f}, {-0.8f, 2.1f, 2.4f, 2.4f}, {1.2f, 2.4f, 2.85f, 2.6f}, {3.5f, 2.05f, 2.4f, 2.15f}, {6f, 1.45f, 1.6f, 1.5f}, {8f, 1.4f, 1.65f, 1.4f}, {9.2f, 0.8f, 0.9f, 0.8f}}, 13, 12, L, L, 1, 0, 0, 0));
+            put.accept("hips/thigh" + n + "/shin", column(Sculpt.LIMB, new float[][]{{-1.2f, 0.7f, 0.9f, 0.8f}, {0, 1.3f, 1.5f, 1.45f}, {1.7f, 1.4f, 1.25f, 2.0f}, {3.5f, 1.15f, 1.05f, 1.7f}, {5.6f, 0.88f, 0.9f, 1.05f}, {7.5f, 0.85f, 0.85f, 0.95f}, {8.5f, 0.9f, 1.0f, 0.95f}, {9.3f, 0.4f, 0.5f, 0.4f}}, 13, 10, L, L, 1, 0, 0, 0));
+            put.accept("hips/thigh" + n + "/shin/foot", beam(Sculpt.PAW, new float[][]{{2.0f, 0.45f, 0, 1.1f}, {1.1f, 0.95f, -0.8f, 1.6f}, {-0.6f, 1.2f, -0.8f, 1.6f}, {-2.8f, 1.6f, -0.1f, 1.6f}, {-4.8f, 1.8f, 0.35f, 1.6f}, {-6f, 1.3f, 0.7f, 1.5f}}, 9, 10, L, 0.85f));
+        }
+        if (c == Caste.GODZILLAMORPH) {
+            float[] h = {8.5f, 11.5f, 10.5f, 7.5f}; for (int i = 0; i < 4; i++) { put.accept(chest + "/fin" + i, fin(h[i], h[i] * 0.42f, false)); put.accept("hips/hfin" + i, fin(6.5f - i * 0.6f, 2.8f - i * 0.2f, true)); }
+            for (int i = 4; i < 10; i++) put.accept(chest + "/fin" + i, fin(6.4f - Math.abs(i / 2 - 3) * 1.2f, 2.5f, false));
+            StringBuilder t = new StringBuilder("hips"); for (int i = 0; i < Math.min(TAIL, sp.tailSegs); i++) { t.append("/tail").append(i); float w = Math.max(1.2f, 4.6f - i * 0.4f) * sp.tailT * 0.5f; Sculpt.Loft f = fin(4.8f - i * 0.45f, 2.3f - i * 0.15f, true); for (float[][] r : f.ring) for (float[] q : r) { q[1] -= w - 0.6f; q[2] += 3.4f; } put.accept(t.toString(), f); }
+        }
+    }
+    static java.util.Map<String, java.util.List<Sculpt.Loft>> lofts(Caste c) {
+        Sp sp = spec(c); var m = Sculpt.lofts(); String chest = "hips/body/chest/", head = chest + "neck/head/";
+        java.util.function.BiConsumer<String, Sculpt.Loft> put = (k, l) -> m.computeIfAbsent(k, x -> new java.util.ArrayList<>()).add(l);
+        anatomy(c, sp, put);
+        boolean ram = c == Caste.CRUSHER || c == Caste.CHARGER;
+        if (sp.style != 4 && sp.style != 3) put.accept(head + "dome", cranium(sp.domeW, sp.domeH, sp.domeL, sp.style == 1 ? 0.13f : 0, sp.bare ? Sculpt.SKULL : Sculpt.CRANIUM));
+        if (sp.style == 2) { put.accept(head + "fan", crest(sp.fan, Mth.clamp(sp.horns, 3, 5), 0, 1)); if (sp.fan2) put.accept(head + "fan", crest(sp.fan * 1.24f, 4, 2.4f, 0.9f)); }
+        if (sp.style == 3) {
+            float W = Mth.clamp(sp.domeW, 5f, 7f) + 2.2f; put.accept(head + "horns", helmet(W, sp.domeL, ram));
+            if (sp.horns == 2 || sp.horns == 1) for (int sg = -1; sg <= 1; sg += 2) put.accept(head + "horns", horn(sg, W * 0.46f, 1));
+        }
+        if (sp.style == 4) {
+            float bw = sp.domeW + 1.6f; int n = 11; float[][][] g = new float[n][][];
+            for (int i = 0; i < n; i++) {
+                float t = i / (n - 1f);
+                if (c == Caste.NEOMORPH) {                                        // narrow muzzle, smooth arc back over a bulging, tapering hood
+                    float w = bw * (0.3f + 0.62f * Mth.sin(Mth.PI * Math.min(1, t * 0.95f + 0.05f)) - 0.18f * t), h = 2.6f + 3.7f * Mth.sin(Mth.PI * Math.min(1, t * 1.02f + 0.02f)) - 1.6f * t, by = -0.7f - 1.7f * t;
+                    g[i] = oval(16, 0, by - h * 0.4f, -7.0f + 20f * t, w * 0.5f, h * 0.6f, h * 0.4f, 0.9f);
+                } else { float r = Mth.sqrt(Math.max(0.02f, 1 - (2 * t - 1) * (2 * t - 1))), swell = 1 - 0.3f * t; g[i] = oval(16, 0, -2.4f - 0.6f * t, -6.7f + 15.5f * t, bw * 0.55f * r * swell, 5.0f * r * swell, 2.3f * r, 0.85f); }
+            }
+            put.accept(head + "bulb", new Sculpt.Loft(sp.glowHead ? Sculpt.CRANIUM : Sculpt.FLESH, g, true, true));
+        }
+        if (sp.tailSegs > 0 && (sp.tailEnd == 0 || sp.tailEnd == 3)) {
+            int N = Math.min(TAIL, Math.max(1, sp.tailSegs)); StringBuilder t = new StringBuilder("hips/tail0"); for (int i = 1; i < N; i++) t.append("/tail").append(i);
+            { if (sp.tailEnd == 0) put.accept(t.toString(), leaf(0, 0, 3.9f, 2.5f, 17)); else { put.accept(t.toString(), leaf(1.1f, 0.13f, 3f, 4, 14)); put.accept(t.toString(), leaf(-1.1f, -0.13f, 3f, 4, 14)); } }
+        }
+        if (sp.wings) { put.accept(chest + "wingL", wing()); put.accept(chest + "wingR", wing()); }
+        return m;
     }
 
     private static CubeListBuilder box2(CubeListBuilder b, float x, float y, float z, float w, float h, float d) { return add(b, x, y, z, w, h, d); }
 
     private static void tailEnd(CubeListBuilder cb, int kind, float w) {
         switch (kind) {
-            case 0 -> {                                                                                                   // long swept leaf blade with a keel
-                add(cb, -0.4f, -3.8f, 2, 0.8f, 7.6f, 3.2f); add(cb, -0.35f, -3.2f, 5, 0.7f, 6.4f, 3.2f); add(cb, -0.3f, -2.5f, 8, 0.6f, 4.9f, 3.2f);
-                add(cb, -0.25f, -1.7f, 11, 0.5f, 3.3f, 3.2f); add(cb, -0.2f, -0.9f, 14, 0.4f, 1.8f, 2.6f); add(cb, -0.6f, -0.6f, 2, 1.2f, 1.2f, 15);
-            }
-            case 1 -> { add(cb, -0.5f, -0.5f, 5, 1, 1, 10); add(cb, -0.4f, -1.6f, 8, 0.8f, 3.2f, 1.2f); add(cb, -0.4f, -1.2f, 11.5f, 0.8f, 2.4f, 1.2f); } // spear + barbs
-            case 2 -> { add(cb, -3f, -3f, 1, 6, 6, 6); add(cb, -0.6f, -4.6f, 2, 1.2f, 1.6f, 1.2f); add(cb, -0.6f, 3f, 2, 1.2f, 1.6f, 1.2f); add(cb, -4.6f, -0.6f, 2, 1.6f, 1.2f, 1.2f); add(cb, 3f, -0.6f, 2, 1.6f, 1.2f, 1.2f); } // spiked club
-            case 3 -> { add(cb, -2.2f, -2.8f, 3, 0.8f, 5.6f, 6); add(cb, 1.4f, -2.8f, 3, 0.8f, 5.6f, 6); add(cb, -0.4f, -1.2f, 6, 0.8f, 2.4f, 5); }  // twin blade
-            default -> { }
+            case 0 -> { }                                                 // leaf blade: a loft
+            case 1 -> { spike(cb, -0.9f, -0.9f, 4, 1.8f, 1.8f, 13); spike(cb, -0.4f, -3.2f, 7, 0.8f, 3.4f, 1.4f); spike(cb, -0.4f, -0.2f, 7, 0.8f, 3.4f, 1.4f); spike(cb, -0.35f, -2.4f, 11f, 0.7f, 2.6f, 1.1f); spike(cb, -0.35f, -0.2f, 11f, 0.7f, 2.6f, 1.1f); } // spear + barbs
+            case 2 -> { add(cb, -3f, -3f, 1, 6, 6, 6); spike(cb, -0.8f, -6.2f, 3, 1.6f, 4f, 1.6f); spike(cb, -0.8f, 2.2f, 3, 1.6f, 4f, 1.6f); spike(cb, -6.2f, -0.8f, 3, 4f, 1.6f, 1.6f); spike(cb, 2.2f, -0.8f, 3, 4f, 1.6f, 1.6f); spike(cb, -0.8f, -0.8f, 6, 1.6f, 1.6f, 4f); } // spiked club
+            case 3 -> add(cb, -1.4f, -0.8f, 3, 2.8f, 1.6f, 4);            // yoke of the twin blades (lofts)
+            default -> spike(cb, -w * 0.42f, -w * 0.42f, 6.6f, w * 0.84f, w * 0.84f, 7);
         }
     }
 
@@ -521,10 +604,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case HOG_XENO -> {
                 for (int s = -1; s <= 1; s += 2) {
                     PartDefinition t = head.addOrReplaceChild(s < 0 ? "tuskR" : "tuskL", box(-1f, -1f, -8, 2, 2, 8), PartPose.offsetAndRotation(s * 3.2f, 2.5f, -7f, 0.55f, 0, 0));
-                    t.addOrReplaceChild("tip", box(-0.8f, -0.8f, -6, 1.6f, 1.6f, 6), PartPose.offsetAndRotation(0, 0, -7.5f, 0.8f, 0, 0));
+                    t.addOrReplaceChild("tip", spike(CubeListBuilder.create(), -0.95f, -0.95f, -7, 1.9f, 1.9f, 7), PartPose.offsetAndRotation(0, 0, -7.5f, 0.8f, 0, 0));
                 }
                 CubeListBuilder mane = CubeListBuilder.create();
-                for (int i = 0; i < 6; i++) add(mane, -0.8f, -13.5f - (i % 2) * 2, -3 + i * 1.8f, 1.6f, 7 + (i % 2) * 2, 1.6f);
+                for (int i = 0; i < 6; i++) spike(mane, -0.8f, -13.5f - (i % 2) * 2, -3 + i * 1.8f, 1.6f, 7 + (i % 2) * 2, 1.6f);
                 chest.addOrReplaceChild("maneHog", mane, PartPose.ZERO);
             }
             case JUNGLE_XENO -> {
@@ -537,7 +620,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case FROST_XENO -> {
                 for (int i = 0; i < 7; i++) {
                     float len = 8 + (i * 5 % 4) * 2.5f;
-                    chest.addOrReplaceChild("crystal" + i, box(-1.1f, -len, -1.1f, 2.2f, len, 2.2f), PartPose.offsetAndRotation(-4.2f * T + i * 1.4f * T, -6 - (i % 3) * 1.2f, 3.2f + (i % 2) * 0.8f, 0.5f + (i % 3) * 0.12f, 0, -0.3f + i * 0.1f));
+                    chest.addOrReplaceChild("crystal" + i, spike(CubeListBuilder.create(), -1.2f, -len, -1.2f, 2.4f, len, 2.4f), PartPose.offsetAndRotation(-4.2f * T + i * 1.4f * T, -6 - (i % 3) * 1.2f, 3.2f + (i % 2) * 0.8f, 0.5f + (i % 3) * 0.12f, 0, -0.3f + i * 0.1f));
                 }
             }
             case VOID_XENO -> {
@@ -604,7 +687,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
     private void individual(XenoEntity e, float age) {
         float sd = e.seed(), vet = e.veteran();
         float drift = (sd - 0.5f) * 0.14f;                                           // +-7% brightness, a little warm or cool
-        tintR = 1 + drift * 1.2f - 0.035f * vet; tintG = 1 + drift - 0.035f * vet; tintB = 1 + drift * 0.8f - 0.035f * vet;
+        tintR = 0.92f + drift * 1.2f - 0.035f * vet; tintG = 0.92f + drift - 0.035f * vet; tintB = 0.92f + drift * 0.8f - 0.035f * vet;
         if (e.getTicksFrozen() > 40) { float f = Mth.clamp(e.getTicksFrozen() / (float) e.getTicksRequiredToFreeze(), 0, 1); tintR *= 1 - 0.35f * f; tintG *= 1 - 0.1f * f; tintB *= 1 + 0.25f * f; }
         if (e.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) { tintR *= 0.85f; tintB *= 0.8f; tintG *= 1.12f; }
         if (e.hasEffect(net.minecraft.world.effect.MobEffects.WITHER)) { tintR *= 0.6f; tintG *= 0.6f; tintB *= 0.62f; }
@@ -619,17 +702,9 @@ public class XenoModel extends EntityModel<XenoEntity> {
     /** The Godzilla-morph's dorsal plates: tall tiered fins down the back, smaller ones over the hips. */
     private static void godzillaFins(Caste c, PartDefinition hips, PartDefinition chest) {
         if (c != Caste.GODZILLAMORPH) return;
-        for (int i = 0; i < 9; i++) {
-            float h = 17 - Math.abs(i - 3) * 1.6f, x = ((i & 1) == 0 ? -1 : 1) * (0.4f + (i % 3) * 0.9f);
-            CubeListBuilder b = box(-5f, -h * 0.5f, -1.2f, 10f, h * 0.5f, 2.4f);
-            add(b, -2.7f, -h * 0.85f, -0.8f, 5.4f, h * 0.4f, 1.6f); add(b, -1.5f, -h * 1.2f, -0.7f, 3.0f, h * 0.38f, 1.4f);   // base, mid, tip: a stepped triangle
-            chest.addOrReplaceChild("fin" + i, b, PartPose.offsetAndRotation(x, -4 + (i % 2) * 0.6f, 3.4f + (i / 3) * 1.6f, -0.5f - (i % 3) * 0.08f, 0, x * 0.09f));
-        }
-        for (int i = 0; i < 5; i++) {
-            float h = 7 - i * 0.7f;
-            CubeListBuilder b = box(-2f, -h * 0.55f, -0.7f, 4f, h * 0.55f, 1.4f); add(b, -1.2f, -h * 1.0f, -0.6f, 2.4f, h * 0.5f, 1.2f);
-            hips.addOrReplaceChild("hfin" + i, b, PartPose.offsetAndRotation(((i & 1) == 0 ? -1 : 1) * 0.6f, -2.5f, 3 + i * 1.8f, -0.7f - i * 0.08f, 0, 0));
-        }
+        for (int i = 0; i < 4; i++) chest.addOrReplaceChild("fin" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(0, -8.6f + i * 2.9f, 3.0f, 0.18f - i * 0.12f, 0, 0));
+        for (int i = 4; i < 10; i++) { int sg = (i & 1) == 0 ? 1 : -1; chest.addOrReplaceChild("fin" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(sg * 3.0f, -8.0f + (i / 2 - 2) * 3.1f, 2.4f, 0.1f, sg * 0.42f, 0)); }
+        for (int i = 0; i < 4; i++) hips.addOrReplaceChild("hfin" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(0, -2.6f, -2.4f + i * 2.6f, -0.35f, 0, 0));
     }
 
     /** Per-frame motion of the mutant extras (needs entity state, so it lives outside pose()). */
@@ -714,6 +789,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
     /** climbAmt / hangAmt are 0..1 blend weights so wall and ceiling poses ease in and out. */
     public void pose(Caste c, float bipedBlend, Attack at, float t, float limbSwing, float amt, float age, float headYaw, float headPitch, float climbAmt, float hangAmt) {
         if (at != Attack.NONE && at.hit > 0 && at.duration > at.hit + 8) t = t < at.hit ? t : t < at.hit + 2.5f ? at.hit : t - 2.5f;   // hit-stop: pose freezes 2.5 ticks on impact
+        headYaw = Mth.wrapDegrees(headYaw);                                   // vanilla hands over head minus body without wrapping: across north that is off by a full turn, which the clamps below would freeze into a twisted neck
         root.getAllParts().forEach(ModelPart::resetPose);
         for (ModelPart p : root.getAllParts().toList()) { p.xScale = p.yScale = p.zScale = 1; p.visible = true; }
         float b = smooth(bipedBlend);
@@ -732,7 +808,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
         float H = Mth.lerp(b, 10.5f, 14.7f) * Math.min(1.4f, 1 + (spec(c).legK - 1) * 1.45f);
         float spd = Mth.clamp(amt * 1.6f, 0, 1);
         float wt = c.weight(), fer = c.ferocity();
-        float ph = limbSwing * 0.82f / (float) Math.pow(Math.max(0.6f, wt), 0.35);
+        // gait: cadence falls with size and mass, and the stride is whatever keeps a planted foot still on the ground
+        float mass = (float) Math.pow(Math.max(0.6f, wt), 0.35), cad = 1.05f / (mass * Mth.sqrt(c.scale)), runK = smooth((amt - 0.55f) / 0.4f), moving = Mth.clamp(amt * 5, 0, 1);
+        float ph = limbSwing * cad, duty = Mth.lerp(runK, 0.62f, 0.44f), gal = (1 - b) * runK * (1 - 0.6f * Mth.clamp((wt - 1.2f) / 1.0f, 0, 1));
+        float stridePlant = duty * 25.13f / (cad * c.scale) * 0.5f;
         float crouch = 0;
         float bodyX = 0, bodyY = 0, chestX = 0, chestY = 0, chestZ = 0, neckX = 0, neckY = 0, headX = 0, headY = 0, headZ = 0;
         float jawOpen = 0, innerExt = 0, hipZ = 0, rootSpin = 0;
@@ -766,16 +845,20 @@ public class XenoModel extends EntityModel<XenoEntity> {
         // spine undulation
         float und = Mth.sin(ph) * 0.22f * spd * (1.2f - 0.6f * b);
         bodyY += und; chestY -= und * 1.3f; neckY += und * 0.6f; headY -= und * 0.5f;
-        float walkRoll = Mth.sin(ph) * 0.05f * spd;
+        float walkRoll = Mth.sin(ph) * -0.055f * spd;                       // pelvis dips toward the swinging leg
         float lightK = Mth.clamp((1 - wt) / 0.4f, 0, 1), heavyK = Mth.clamp((wt - 1.2f) / 1.0f, 0, 1);   // gait character: light = springy bounding, heavy = rolling lumber
         bob *= 1 + 1.2f * lightK + 0.8f * heavyK; walkRoll *= 1 + 2.2f * heavyK;
         neckX += Mth.sin(ph * 2) * 0.05f * spd * (1 + lightK * 1.5f - heavyK * 0.4f); headX += Mth.sin(ph * 2 + 0.6f) * 0.04f * spd * (1 + lightK);   // head bobs with the stride: quick on light castes, stolid on heavy ones
         bodyX += lightK * Mth.sin(ph * 2) * 0.06f * spd; chestY += heavyK * Mth.sin(ph) * 0.1f * spd;
+        float hipYaw = 0.14f * Mth.cos(ph) * moving * (1 - 0.7f * gal), flex = -Mth.cos(ph - 2.83f) * gal;          // stride opens the pelvis; a gallop folds and stretches the whole spine
+        bodyY -= hipYaw * 1.1f; chestY -= hipYaw * 0.5f; headY += hipYaw * 0.4f;
+        bodyX += -0.15f * flex + 0.07f * runK * b; chestX += 0.28f * flex + 0.05f * runK * b; neckX -= 0.12f * flex; headX -= 0.1f * flex;
+        bob = Mth.lerp(gal, bob, -1.5f * Mth.cos(ph - 5.9f) - 0.6f);
         // tail
         for (int i = 0; i < TAIL; i++) {
             float w = (0.14f + 0.12f * spd) * (0.6f + i * 0.14f);
             tailYaw[i] = Mth.sin(age * 0.05f - i * 0.55f + ph * 0.0f) * 0.08f * (0.6f + i * 0.1f) + Mth.sin(ph * 1.0f - i * 0.7f) * w * spd;
-            tailPitch[i] = Mth.lerp(b, 0.012f * i, i == 0 ? 0 : -0.1f) + Mth.sin(ph * 2 - i * 0.6f) * 0.05f * spd;   // biped: tail hangs, then sweeps back up
+            tailPitch[i] = Mth.lerp(b, 0.012f * i, i == 0 ? 0 : -0.1f) + Mth.sin(ph * 2 - i * 0.6f) * 0.05f * spd * (1 - gal) + Mth.sin(ph - 2f - i * 0.45f) * 0.075f * gal;   // biped: tail hangs, then sweeps back up
         }
         tailBaseX = Mth.lerp(b, -0.08f, 0.5f);   // biped: tail arches higher for balance, quad: trails
 
@@ -1276,7 +1359,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             }
         }
         // temper: twitchy, hunched idle
-        headY += Mth.sin(age * 0.8f) * 0.07f * fer * (1 - aw); jawOpen += fer * 0.25f * (1 - aw); crouch += 0.5f * fer * (1 - aw);
+        headY += Mth.sin(age * 0.8f) * 0.07f * fer * (1 - aw); jawOpen += fer * 0.07f * (1 - aw); crouch += 0.5f * fer * (1 - aw);
         if (false) {
             switch (at) {
                 default -> {}
@@ -1289,6 +1372,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         hAct = Mth.lerp(cl, hAct, 12f);
         hips.y = 24 - hAct + bob;
         hips.z = 1 + hipZ + (1 - b) * -1.5f;
+        hips.x = 0.7f * Mth.sin(ph) * spd * (1 - gal); hips.yRot = hipYaw;
         hips.zRot = walkRoll + hRoll; hips.xRot = flip;
         // quad body is long: shorten "bipedal" crouch effect on hips height etc handled by IK
         body.xRot = P + bodyX; body.yRot = bodyY; body.zRot = walkRoll * -1.5f;
@@ -1297,8 +1381,12 @@ public class XenoModel extends EntityModel<XenoEntity> {
         neck.xRot = neckX - aim * 0.42f; neck.yRot = neckY + Mth.clamp(headYaw, -60, 60) * Mth.DEG_TO_RAD * 0.35f;
         head.xRot = headX - aim * 0.34f - 0.22f * b + Mth.clamp(headPitch, -45, 45) * Mth.DEG_TO_RAD * 0.7f;
         head.yRot = headY + Mth.clamp(headYaw, -60, 60) * Mth.DEG_TO_RAD * 0.3f; head.zRot = headZ;
+        neck.yRot = Mth.clamp(neck.yRot, -0.55f, 0.55f); head.yRot = Mth.clamp(head.yRot, -0.6f, 0.6f);          // glance, idle sweep and banking may add up to more than a neck can turn
+        float gaze = body.xRot + chest.xRot + neck.xRot + head.xRot, over = (gaze - Mth.clamp(gaze, -1.2f, 0.6f)) * (1 - Math.max(cl, hg)) * (flip == 0 ? 1 : 0);   // a hunter keeps its face on the prey: however far the torso dives, the skull never points at its own feet
+        neck.xRot -= over * 0.5f; head.xRot -= over * 0.5f;
         jaw.xRot = Mth.clamp(jawOpen, 0, 1.5f);
-        inner.z = 5.0f - innerExt * 1.6f;   // retracted inside the mouth at rest, telescopes about 12 units out on a bite inner.xRot = jaw.xRot * 0.15f;
+        float reach = Mth.clamp(innerExt * 0.5f, 0, 1);                                     // folded inside the mouth at rest, telescopes about 12 units out on a bite
+        inner.zScale = 0.5f + 0.5f * reach; inner.z = 1.0f + 4.0f * reach - innerExt * 1.6f; inner.xRot = jaw.xRot * 0.15f;
         float br = Mth.sin(age * 0.11f), iw = (1 - aw) * (1 - Mth.clamp(amt * 3f, 0, 1));   // idle breathing: chest swell, neck and head drift
         chest.xScale = chestScale * (1 + 0.03f * br * iw); chest.yScale = chestScale * (1 + 0.02f * br * iw); chest.zScale = chestScale * (1 + 0.04f * br * iw);
         neck.xRot += 0.035f * br * iw; head.xRot -= 0.025f * br * iw; head.yRot += 0.05f * Mth.sin(age * 0.047f) * iw;
@@ -1343,31 +1431,32 @@ public class XenoModel extends EntityModel<XenoEntity> {
         // ---------- legs via IK
         float footH = Mth.lerp(hg, hAct - 1.6f, 14.5f);
         for (int s = 0; s < 2; s++) {
-            float u = ((ph * legSpeed / Mth.TWO_PI) + (s == 0 ? 0 : 0.5f)) % 1f; if (u < 0) u += 1;
-            float stride = Mth.lerp(b, 4.8f, 5.6f) * spd;
-            float tz, lift;
-            if (u < 0.58f) { tz = Mth.lerp(u / 0.58f, -stride, stride); lift = 0; }
-            else { float k = (u - 0.58f) / 0.42f; tz = Mth.lerp(smooth(k), stride, -stride); lift = Mth.sin(k * Mth.PI) * (1.6f + 1.8f * spd) * (1 - 0.3f * heavyK + 0.35f * lightK); }
+            float u = ((ph * legSpeed / Mth.TWO_PI) + (s == 0 ? 0 : Mth.lerp(gal, 0.5f, 0.1f))) % 1f; if (u < 0) u += 1;
+            float stride = Math.min(7.8f * sp.legK, Math.max(stridePlant, 7f * runK)) * moving;
+            float tz, lift, roll = 0;                                               // roll: heel peels off at the end of the stance, toes come up before landing
+            if (u < duty) { float k = u / duty; tz = Mth.lerp(k, -stride, stride); lift = 0; roll = 0.55f * smooth((k - 0.55f) / 0.45f); }
+            else { float k = (u - duty) / (1 - duty); roll = kf(k, 0, 0.55f, 0.35f, 0.7f, 0.85f, -0.25f, 1, 0); tz = Mth.lerp(smooth(k), stride, -stride); lift = Mth.sin(k * Mth.PI) * (1.6f + 1.8f * spd + 1.6f * runK) * (1 - 0.3f * heavyK + 0.35f * lightK); }
+            roll *= moving * (1 - legOv[0]); float rest = 0.62f * b * (1 - legOv[0]);
             tz += Mth.lerp(b, 0.5f, 1.0f) + stepTz[s];                // keep feet slightly forward of hip, plus attack footwork
-            float ty = footH - lift - stepLift[s] - 2.2f * b * (1 - legOv[0]);   // ankle held high: digitigrade stance
+            float ty = footH - lift - stepLift[s] - 2.2f * b * (1 - legOv[0]) - 5.5f * (Mth.sin(rest + Math.max(0, roll)) - Mth.sin(rest));   // ankle held high: digitigrade stance
             tz = Mth.lerp(legOv[0], tz, legOv[1]); ty = Mth.lerp(legOv[0], ty, legOv[2] + legOv[3] * Mth.sin(cph + s * Mth.PI));
             float lk = sp.legK;
             float[] a = ik(tz, ty, 8f * lk, 8f * lk, true);
             thigh[s].yScale = lk;
             thigh[s].xRot = Mth.clamp(a[0], -2.2f, 2.2f); shin[s].xRot = Mth.clamp(a[1] - a[0], -2.7f, 2.7f);   // knee never folds the shin flat against the thigh
-            foot[s].xRot = -a[1] + Mth.lerp(legOv[0], 0.0f, 0.9f) + lift * 0.06f + 0.62f * b * (1 - legOv[0]);   // heel lifted: toe-walking stance like the film suit
+            foot[s].xRot = -a[1] + Mth.lerp(legOv[0], 0.0f, 0.9f) + lift * 0.04f + rest + roll;   // heel lifted: toe-walking stance like the film suit
             thigh[s].zRot = (s == 0 ? -1 : 1) * (0.06f + (c.attacks.contains(Attack.LAY) ? 0.2f * b : 0f)); 
         }
 
         // ---------- arms: quad -> IK to ground, biped -> authored pose; attack weight overrides
-        float shoulderUp = 15f * Mth.cos(P);
-        float shoulderZ = -1 - 15f * Mth.sin(P);
+        float t1 = body.xRot, t2 = t1 + chest.xRot, c1 = Mth.cos(t1), s1 = Mth.sin(t1), c2 = Mth.cos(t2), s2 = Mth.sin(t2);      // true shoulder position, so the palms meet the ground however the spine bends
+        float shoulderUp = -(body.y + chest.y * c1 - chest.z * s1 + arm[0].y * c2 - arm[0].z * s2), shoulderZ = body.z + chest.y * s1 + chest.z * c1 + arm[0].y * s2 + arm[0].z * c2;
         for (int s = 0; s < 2; s++) {
-            float u = ((ph / Mth.TWO_PI) + (s == 0 ? 0.5f : 0f)) % 1f; if (u < 0) u += 1;
-            float stride = 5.2f * spd;
+            float u = ((ph / Mth.TWO_PI) + (s == 0 ? 0.5f : Mth.lerp(gal, 1f, 0.62f))) % 1f; if (u < 0) u += 1;
+            float stride = Math.min(7.5f * sp.armK, Math.max(stridePlant, 7.5f * runK)) * moving;
             float gz, lift;
-            if (u < 0.58f) { gz = Mth.lerp(u / 0.58f, -stride, stride); lift = 0; }
-            else { float k = (u - 0.58f) / 0.42f; gz = Mth.lerp(smooth(k), stride, -stride); lift = Mth.sin(k * Mth.PI) * (2f + 2f * spd); }
+            if (u < duty) { gz = Mth.lerp(u / duty, -stride, stride); lift = 0; }
+            else { float k = (u - duty) / (1 - duty); gz = Mth.lerp(smooth(k), stride, -stride); lift = Mth.sin(k * Mth.PI) * (2f + 2f * spd + 2f * runK); }
             float wz = shoulderZ - 3.5f + gz;                                // hand ground contact (hips frame z)
             float[] q = ik(wz - shoulderZ, Math.max(1f, hAct + shoulderUp - 1.6f - lift), 8.5f * sp.armK, 10f * sp.armK, false);
             float qPitch = q[0], qEl = q[1] - q[0], qHand = -q[1];
@@ -1407,6 +1496,6 @@ public class XenoModel extends EntityModel<XenoEntity> {
 
     @Override
     public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, float r, float g, float bl, float a) {
-        root.render(ps, vc, light, overlay, r * tintR, g * tintG, bl * tintB, a);
+        sculpt.render(ps, vc, light, overlay, Mth.clamp(r * tintR, 0, 1), Mth.clamp(g * tintG, 0, 1), Mth.clamp(bl * tintB, 0, 1), a, lod);   // vertex colour is a byte: anything over 1.0 wraps round to black
     }
 }

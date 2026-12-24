@@ -259,9 +259,8 @@ public class XenoEntity extends Monster {
             bipedAmtO = bipedAmt;
             if (!onGround()) airVy = (float) getDeltaMovement().y; else if (wasAir && airVy < -0.35f) landAmt = Math.min(1f, -airVy * 1.2f);   // hard landings squash the body
             landAmtO = landAmt; landAmt = Math.max(0f, landAmt - 0.08f); wasAir = !onGround();
-            if (!caste.mutant() && !caste.aquatic() && isAlive()) {                                                                     // living detail: drool strings from the inner jaw, cold breath in cold biomes
+            if (!caste.mutant() && !caste.aquatic() && isAlive()) {                                                                     // cold breath in cold biomes
                 Vec3 m = position().add(fwd().scale(0.8 * caste.scale)).add(0, getBbHeight() * (isBiped() ? 0.8 : 0.5), 0);
-                if (attack() != Attack.NONE ? tickCount % 5 == 0 : random.nextInt(90) == 0) level().addParticle(ParticleTypes.DRIPPING_WATER, m.x + (random.nextDouble() - 0.5) * 0.2, m.y, m.z + (random.nextDouble() - 0.5) * 0.2, 0, 0, 0);
                 if (tickCount % 50 == 0 && level().getBiome(blockPosition()).value().coldEnoughToSnow(blockPosition())) level().addParticle(ParticleTypes.CLOUD, m.x, m.y, m.z, fwd().x * 0.03, 0.01, fwd().z * 0.03);
             }
             float goal = isBiped() ? 1 : 0;
@@ -287,7 +286,7 @@ public class XenoEntity extends Monster {
                     case HULK_XENO -> ParticleTypes.CRIT; case BONE_XENO -> ParticleTypes.ASH; default -> ParticleTypes.SCULK_SOUL; };
                 level().addParticle(pt, getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + random.nextDouble() * getBbHeight(), getZ() + (random.nextDouble() - 0.5) * getBbWidth(), (random.nextDouble() - 0.5) * 0.04, 0.02, (random.nextDouble() - 0.5) * 0.04);
             }
-            if ((isAggressive() || attack() != Attack.NONE) && !caste.id.startsWith("newborn") && random.nextInt(12) == 0) {   // saliva drips from the jaws
+            if (!caste.id.startsWith("newborn") && random.nextInt(isAggressive() || attack() != Attack.NONE ? 12 : 90) == 0) {   // saliva drips from the jaws
                 Vec3 f = fwd(); double sc = caste.scale;
                 level().addParticle(ParticleTypes.FALLING_WATER, getX() + f.x * 0.7 * sc + (random.nextDouble() - 0.5) * 0.1, getY() + getEyeHeight() - 0.25 * sc, getZ() + f.z * 0.7 * sc + (random.nextDouble() - 0.5) * 0.1, 0, 0, 0);
             }

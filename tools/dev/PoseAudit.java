@@ -17,7 +17,7 @@ public class PoseAudit {
         for (Caste c : Caste.values()) for (float bip : new float[]{0f, 1f}) {
             if ((bip == 1 && !c.canBiped()) || (bip == 0 && !c.canQuad())) continue;
             ModelPart root = XenoModel.create(c).bakeRoot();
-            XenoModel m = new XenoModel(root);
+            XenoModel m = new XenoModel(root, c);
             Map<String, ModelPart> parts = new LinkedHashMap<>(); collect("", root, parts);
             List<Attack> ats = new ArrayList<>(); ats.add(Attack.NONE); ats.addAll(c.attacks);
             for (Attack at : ats) {

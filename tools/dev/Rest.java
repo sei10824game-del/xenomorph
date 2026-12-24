@@ -8,7 +8,7 @@ public class Rest {
             Caste c = Caste.valueOf(id.toUpperCase());
             for (float bip : new float[]{1f, 0f}) {
                 if ((bip == 1 && !c.canBiped()) || (bip == 0 && !c.canQuad())) continue;
-                XenoModel m = new XenoModel(XenoModel.create(c).bakeRoot());
+                XenoModel m = new XenoModel(XenoModel.create(c).bakeRoot(), c);
                 m.pose(c, bip, Attack.NONE, 0, 0, 0, 100f, 0, 0, 0f, 0f);
                 java.lang.reflect.Field[] fs = XenoModel.class.getDeclaredFields();
                 java.util.function.Function<String, ModelPart> g = n -> { try { var f = XenoModel.class.getDeclaredField(n); f.setAccessible(true); return (ModelPart) f.get(m); } catch (Exception e) { return null; } };

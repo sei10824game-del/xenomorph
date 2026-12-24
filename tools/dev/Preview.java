@@ -89,7 +89,7 @@ public class Preview {
             float yaw = f.length>4?Float.parseFloat(f[4]):90;
             float limb = f.length>5?Float.parseFloat(f[5]):0, amt = f.length>6?Float.parseFloat(f[6]):0;
             tex = ImageIO.read(new File("/home/user/xenomorph/src/main/resources/assets/xenomorph/textures/entity/"+c.id+".png"));
-            XenoModel m = new XenoModel(XenoModel.create(c).bakeRoot());
+            XenoModel m = new XenoModel(XenoModel.create(c).bakeRoot(), c);
             m.pose(c, bip, at, t, limb, amt, 50f, 0, 0, Boolean.getBoolean("climb"), Boolean.getBoolean("hang"));
             PoseStack ps = new PoseStack();
             ps.scale(c.scale, c.scale, c.scale);

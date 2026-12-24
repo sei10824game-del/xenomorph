@@ -204,6 +204,12 @@ public enum Caste {
     public boolean cloneStrain() { return id.startsWith("clone_"); }
     /** Hard, glossy cranium that gets the specular highlight layer. */
     public boolean glossy() { return !(this == NEOMORPH || this == NEWBORN || id.startsWith("pathogen") || this == HARBINGER || this == WHITE_HYBRID || this == WHITE_KING || this == PROTOMORPH); }
+    /** Strength of the wet highlight: slick black hides shine, raw flesh glistens a little, bone, ash and fur stay dull. */
+    public float sheen() {
+        return switch (this) {
+            case BONE_XENO, NECROMORPH_XENO, HUSK_XENO, HOG_XENO -> 0.18f; case BLAZE_XENO, SCORCHED, WITHER_XENO, JUNGLE_XENO, WINTERBEAST -> 0.28f; case FROST_XENO, FROZEN_XENO, TERMINATOR_XENO, XENOBORG -> 0.95f;
+            case CROCODILE_XENO, SNAKE_XENO, SAURIAN_XENO, LIONWORM_XENO, GODZILLAMORPH, SHULKER_XENO -> 0.45f; default -> glossy() ? 0.8f : 0.4f; };
+    }
     /** Heat-resistant mesoskeleton (Berserker, Warden, Ravager); everything else burns. */
     public boolean fireproof() { return this == GODZILLAMORPH || this == BLAZE_XENO || this == WITHER_XENO || this == BERSERKER || this == WARDEN || this == RAVAGER || this == TRUE_KING || this == SCORCHED || this == TITAN; }
 }
