@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 
 /**
  * Dev-only film studio (never in the jar): boots a flat world and obeys run/studio/cmd.txt, one order per line:
- *   /command | wait N | shot name | seq name frames everyTicks | attack NAME | act hurt|jump v|spin deg|walk speed|climb|hang|clear|die | reload | quit
+ *   /command | wait N | shot name | seq name frames everyTicks | attack NAME | act hurt|jump v|spin deg|walk speed|climb|hang|hive x z y|clear|die | reload | quit
  * Pictures land in run/studio/. "done" is written to run/studio/done once the queue is empty.
  */
 @Mod.EventBusSubscriber(modid = "xenomorph", value = Dist.CLIENT)
@@ -98,6 +98,7 @@ public final class Studio {
             case "hang" -> hang = true;
             case "walk" -> walk = Double.parseDouble(a[2]);
             case "clear" -> { spin = 0; walk = 0; climb = hang = false; var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var gone = new java.util.ArrayList<net.minecraft.world.entity.Entity>(); s.overworld().getAllEntities().forEach(x -> { if (!(x instanceof net.minecraft.world.entity.player.Player)) gone.add(x); }); gone.forEach(net.minecraft.world.entity.Entity::discard); }); }
+            case "hive" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> com.xenomorph.Hive.build(s.overworld(), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]))); }
             case "die" -> each(LivingEntity::kill);
             default -> { }
         }

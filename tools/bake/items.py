@@ -99,12 +99,12 @@ def tn(seed, o=4, f0=1):
 wx, wy = tn(3) * 1.1, tn(4) * 1.1
 strand = np.abs(np.sin((2 * X + wx * 1.6 + np.sin(Y + wy) * .9))) ** .7; cross_ = np.abs(np.sin((X + 3 * Y + wy * 1.8) / 1.)) ** .8; pits = tn(8, 5, 2)
 h = .62 * np.maximum(strand, .82 * cross_) + .22 * pits + .10 * tn(9, 6, 5)
-gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 3.2; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 3.2; n = np.stack([-gx, -gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 2.3; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 2.3; n = np.stack([-gx, -gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
 frames = []
 hh = np.clip((h - h.min()) / (h.max() - h.min()), 0, 1)
 for f in range(4):
     a = f * np.pi / 2; L = np.array((-.45 + .10 * np.cos(a), -.6 + .10 * np.sin(a), .66)); L /= np.linalg.norm(L); H = L + (0, 0, 1); H /= np.linalg.norm(H)
-    dif = np.clip(n @ L, 0, 1); sp = np.clip(n @ H, 0, 1) ** 36
+    dif = np.clip(n @ L, 0, 1); sp = np.clip(n @ H, 0, 1) ** 30
     base = np.array((26, 23, 21)) + (np.array((98, 88, 70)) - (26, 23, 21)) * (hh ** 1.4)[..., None]; base = base * (1 + .10 * tn(12)[..., None] * np.array((1.2, .9, .5)))
-    frames.append(base * (.42 + .78 * dif)[..., None] * (.55 + .45 * hh)[..., None] + sp[..., None] * np.array((118, 124, 112)))
+    frames.append(base * (.42 + .78 * dif)[..., None] * (.55 + .45 * hh)[..., None] + sp[..., None] * np.array((74, 80, 70)))
 Image.fromarray(np.clip(np.concatenate(frames), 0, 255).astype('uint8')).quantize(64, dither=Image.Dither.NONE).save(OUT + '/block/resin.png', optimize=True)
