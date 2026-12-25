@@ -53,14 +53,17 @@ public final class Sculpt {
         }
     }
 
-    private static Field CUBES, CHILDREN, POLYS, VERTS, VU, VV;
-    private static void reflect() throws ReflectiveOperationException {      // found by type, so it works with both dev and production names
-        for (Field f : ModelPart.class.getDeclaredFields()) { if (List.class.isAssignableFrom(f.getType())) CUBES = f; else if (Map.class.isAssignableFrom(f.getType())) CHILDREN = f; }
-        for (Field f : ModelPart.Cube.class.getDeclaredFields()) if (f.getType().isArray()) POLYS = f;
-        Class<?> poly = POLYS.getType().getComponentType();
-        for (Field f : poly.getDeclaredFields()) if (f.getType().isArray()) VERTS = f;
-        for (Field f : VERTS.getType().getComponentType().getDeclaredFields()) if (f.getType() == float.class) { if (VU == null) VU = f; else VV = f; }
-        for (Field f : new Field[]{CUBES, CHILDREN, POLYS, VERTS, VU, VV}) f.setAccessible(true);
+    private static Field CUBES, CHILDREN, POLYS, VERTS, VU;
+    /** By name (dev or production): other mods mix fields of their own into these classes, so a guess by type picks up theirs. */
+    private static Field field(Class<?> c, String dev, String srg) throws ReflectiveOperationException {
+        Field f; try { f = c.getDeclaredField(srg); } catch (NoSuchFieldException e) { f = c.getDeclaredField(dev); }
+        f.setAccessible(true); return f;
+    }
+    private static void reflect() throws ReflectiveOperationException {
+        CHILDREN = field(ModelPart.class, "children", "f_104213_"); POLYS = field(ModelPart.Cube.class, "polygons", "f_104341_");
+        VERTS = field(POLYS.getType().getComponentType(), "vertices", "f_104359_");
+        VU = field(VERTS.getType().getComponentType(), "u", "f_104372_");
+        CUBES = field(ModelPart.class, "cubes", "f_104212_");
     }
     @SuppressWarnings("unchecked") static Map<String, ModelPart> children(ModelPart p) { try { if (CUBES == null) reflect(); return (Map<String, ModelPart>) CHILDREN.get(p); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     @SuppressWarnings("unchecked") static List<ModelPart.Cube> cubes(ModelPart p) { try { if (CUBES == null) reflect(); return (List<ModelPart.Cube>) CUBES.get(p); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }

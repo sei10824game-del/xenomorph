@@ -196,6 +196,8 @@ tasks.named('jar', Jar).configure {
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
+    // -Pfilm packs the film studio too, for filming in a production client next to other mods (never for release)
+    if (project.hasProperty('film')) from sourceSets.dev.output
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
