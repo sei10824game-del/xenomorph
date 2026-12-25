@@ -20,6 +20,16 @@ Godzilla-morph (boss, 1000 hp): acid beam that sweeps and dissolves blocks where
 
 Source notes and gaps: `docs/RESEARCH.md`.
 
+## How they move and fight
+
+- **Movement**: crawl through one-block gaps, kick off walls, run along ceilings, leap gaps and fences, swim and drag prey under; winged queens fly and dive.
+- **Styles** (shown by the Xenopedia): *skirmishers* hit and run, *lurkers* lie flat in resin until prey comes close, *bulwarks* advance behind the crest (strike them from behind), *packs* circle while one or two attack, *brutes* just come.
+- **They learn**: repeated melee, arrows, fire or shield blocks make them dodge, weave, keep out of the flames or rip the shield away with the tail.
+- **Attacks chain** into strings of blows; badly wounded prey is pinned and executed with the inner jaw. **Tap sneak** (or have a friend hurt the captor) to break free.
+- **Abduction**: wounded players and villagers are dragged to a hive within 64 blocks and walled in. Config `abduction`.
+- **Acid breach**: a xeno shut out by a wall bleeds a hole through it. Never touches containers or blast-proof blocks, needs mobGriefing. Config `acidBreach`.
+- **Last stand**: some lose their legs instead of dying and crawl on until they bleed out. Config `lastStandChance` (0.2).
+
 ## Art pipeline
 - `client/Sculpt.java` turns the animated part rig into skin: boxes become tapered hulls, claws, teeth and tubes (the kind is the box's `texOffs` u), bodies, limbs, skulls, crests and wings are free-form lofts from `XenoModel.lofts()`. Three levels of detail, picked by distance and by how many creatures share the frame.
 - `tools/bake/bake.sh all|small|<caste id>...` repaints the skins: `tools/dev/Bake.java` writes position / normal / ambient-occlusion buffers per texel, `tools/bake/paint.py` paints anatomy from them with the caste's colours in `palettes.json`. **Any change to the geometry moves the atlas, so re-run it.** `tools/bake/items.py <textures dir>` draws the item icons and the resin block.

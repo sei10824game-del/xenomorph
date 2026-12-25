@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 
+import com.xenomorph.entity.XenoTactics.Move;
 import static com.xenomorph.client.Anim.*;
 
 /** Fully procedural xenomorph: 2-bone IK gait, quad/biped blend, per-attack keyframed poses. */
@@ -23,7 +24,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
     final ModelPart[] arm = new ModelPart[2], fore = new ModelPart[2], hand = new ModelPart[2];
     ModelPart ovi;   // queen ovipositor, only on castes that lay eggs
     ModelPart[] shields, vines, xarms, sacs, crystals, lids, tusks;   // mutant-lineage extras (null when the caste has none)
-    ModelPart cape;
+    ModelPart cape; ModelPart[] wings, all;
+    final float[] mv = new float[Move.values().length];      // weight of every Move in the coming pose; all zero for the offline tools
+    float drift, pitch, wallSide;
+    private float mv(Move m) { return mv[m.ordinal()]; }
     float tintR = 1, tintG = 1, tintB = 1;   // per-individual / per-status colour multiplier
     final ModelPart[] arm2 = new ModelPart[2], fore2 = new ModelPart[2];
     final ModelPart[] thigh = new ModelPart[2], shin = new ModelPart[2], foot = new ModelPart[2];
@@ -51,6 +55,8 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (chest.hasChild("lidL")) lids = new ModelPart[]{chest.getChild("lidL"), chest.getChild("lidR")};
         if (head.hasChild("tuskL")) tusks = new ModelPart[]{head.getChild("tuskL"), head.getChild("tuskR")};
         if (chest.hasChild("crystal0")) { crystals = new ModelPart[7]; for (int i = 0; i < 7; i++) crystals[i] = chest.getChild("crystal" + i); }
+        if (chest.hasChild("wingL")) wings = new ModelPart[]{chest.getChild("wingL"), chest.getChild("wingR")};
+        all = r.getAllParts().filter(q -> wings == null || q != wings[0] && q != wings[1]).toArray(ModelPart[]::new);      // wings pose themselves near gimbal lock: never cross-faded as angles
         if (chest.hasChild("cape")) cape = chest.getChild("cape");
         tail0 = hips.getChild("tail0");
         ModelPart p = tail0;
@@ -649,7 +655,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case VOID_XENO -> { head.yRot += 0.07f * Mth.sin(age * 1.7f) * Mth.sin(age * 0.23f) * idle; chest.zRot += 0.05f * Mth.sin(age * 0.9f) * Math.max(0, Mth.sin(age * 0.11f)) * idle; }    // flicker
             case FROST_XENO, FROZEN_XENO -> { for (int s = 0; s < 2; s++) arm[s].zRot += 0.025f * Mth.sin(age * 2.2f + s) * idle; }                                                              // shiver
             case BLAZE_XENO -> { chest.xRot += 0.035f * Mth.sin(age * 0.2f) * idle; for (int s = 0; s < 2; s++) arm[s].zRot += (s == 0 ? 0.12f : -0.12f) * idle; }                              // heat haze sway, arms flared
-            case WITHER_XENO -> { for (int s = 0; s < 2; s++) { arm[s].zRot += (s == 0 ? 0.18f : -0.18f) * idle; fore[s].xRot -= 0.25f * idle; } hips.zRot += 0.03f * Mth.sin(age * 0.07f) * idle; }  // blades held ready
+            case WITHER_XENO -> { for (int s = 0; s < 2; s++) { arm[s].zRot += (s == 0 ? 0.18f : -0.18f) * idle; fore[s].xRot = Math.max(-2.6f, fore[s].xRot - 0.25f * idle); } hips.zRot += 0.03f * Mth.sin(age * 0.07f) * idle; }  // blades held ready
             case HOG_XENO -> { head.xRot += 0.22f * pulse * idle; neck.xRot += 0.1f * pulse * idle; }                                                                                              // pawing
             case JUNGLE_XENO -> { chest.zRot += 0.05f * Mth.sin(age * 0.06f) * idle; head.zRot += 0.04f * Mth.sin(age * 0.06f + 1) * idle; }
             default -> {}
@@ -683,6 +689,21 @@ public class XenoModel extends EntityModel<XenoEntity> {
         for (int s = 0; s < 2; s++) { thigh[s].xRot = -0.9f; shin[s].xRot = 1.7f; foot[s].xRot = -0.6f; arm[s].xRot = 0.55f + 0.15f * w; fore[s].xRot = -0.2f; }
     }
 
+    /** Folded along the flanks at rest; spread and beating in the air, swept back in a stoop. */
+    private void wings(XenoEntity e, float age) {
+        float f = mv(Move.FLY); if (f < 0.01f) return;
+        float t = e.attackTick, stoop = e.attack() == Attack.DIVE ? kf(t, 10, 0, 14, 1, 40, 1, 46, 0) : 0, beat = Mth.sin(age * (e.attack() == Attack.DIVE && stoop < 0.5f ? 0.75f : 0.42f)), fold = Mth.sin(age * 0.42f - 0.9f);
+        for (int s = 0; s < 2; s++) {
+            float sg = s == 0 ? 1 : -1;
+            float up = 0.2f + 0.62f * beat * (1 - stoop), back = 0.18f + 0.25f * fold * (1 - stoop) + 0.95f * stoop;                       // chest frame: x out, y toward the tail, z up off the back
+            var span = new org.joml.Vector3f(sg * Mth.cos(up) * Mth.cos(back), Mth.sin(back), Mth.sin(up) * Mth.cos(back)); var chord = new org.joml.Vector3f(0, 1, -0.25f * beat).sub(new org.joml.Vector3f(span).mul(span.y - 0.25f * beat * span.z)).normalize();
+            var q = new org.joml.Quaternionf().rotationZYX(wings[s].zRot, wings[s].yRot, wings[s].xRot).slerp(new org.joml.Quaternionf().setFromNormalized(new org.joml.Matrix3f(new org.joml.Vector3f(span).cross(chord), span, chord)), f);
+            var eu = q.getEulerAnglesZYX(new org.joml.Vector3f()); wings[s].xRot = eu.x; wings[s].yRot = eu.y; wings[s].zRot = eu.z;
+            wings[s].xScale = wings[s].yScale = wings[s].zScale = 1 + 0.9f * f;
+        }
+        hips.y -= 1.2f * beat * f * (1 - stoop);
+    }
+
     /** Individual and status looks: colour drift per entity, veteran claws, freezing / poison / wither tints, and the face's mood. */
     private void individual(XenoEntity e, float age) {
         float sd = e.seed(), vet = e.veteran();
@@ -691,6 +712,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (e.getTicksFrozen() > 40) { float f = Mth.clamp(e.getTicksFrozen() / (float) e.getTicksRequiredToFreeze(), 0, 1); tintR *= 1 - 0.35f * f; tintG *= 1 - 0.1f * f; tintB *= 1 + 0.25f * f; }
         if (e.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) { tintR *= 0.85f; tintB *= 0.8f; tintG *= 1.12f; }
         if (e.hasEffect(net.minecraft.world.effect.MobEffects.WITHER)) { tintR *= 0.6f; tintG *= 0.6f; tintB *= 0.62f; }
+        float hid = 1 - 0.4f * mv(Move.AMBUSH); tintR *= hid; tintG *= hid; tintB *= hid;                                  // sinks into the resin's shadow
         if (e.getHealth() < e.getMaxHealth() * 0.25f) { tintG *= 0.9f; tintB *= 0.9f; }       // flagging
         for (int s = 0; s < 2; s++) hand[s].zScale *= 1 + 0.09f * vet;                    // veterans grow longer claws
         if (e.isAggressive() && e.attack() == com.xenomorph.entity.Attack.NONE) {         // hostile face: jaw agape, inner jaw flicking
@@ -745,7 +767,9 @@ public class XenoModel extends EntityModel<XenoEntity> {
     @Override
     public void setupAnim(XenoEntity e, float limbSwing, float amt, float age, float headYaw, float headPitch) {
         float pt = Minecraft.getInstance().getFrameTime();
-        pose(e.caste, Mth.lerp(pt, e.bipedAmtO, e.bipedAmt), e.attack(), e.attackTick + pt, limbSwing, amt, age, headYaw, headPitch, Mth.lerp(pt, e.climbAmtO, e.climbAmt), Mth.lerp(pt, e.hangAmtO, e.hangAmt));
+        for (int i = 0; i < mv.length; i++) mv[i] = smooth(Mth.lerp(pt, e.moveAmtO[i], e.moveAmt[i]));
+        drift = Mth.lerp(pt, e.driftO, e.drift) * Mth.DEG_TO_RAD; pitch = Mth.lerp(pt, e.pitchO, e.pitch); wallSide = e.wallSide;
+        pose(e.caste, Mth.lerp(pt, e.bipedAmtO, e.bipedAmt), e.attack(), e.attackTick + pt, Mth.lerp(pt, e.gaitO, e.gait), amt, age, headYaw, headPitch, Mth.lerp(pt, e.climbAmtO, e.climbAmt), Mth.lerp(pt, e.hangAmtO, e.hangAmt));
         if (e.deathTime > 0) {                      // death throes: small castes keel over onto their side, giants sag at the knees and slump forward
             float d = Mth.clamp((e.deathTime + pt) / 20f, 0, 1), eased = d * d * (3 - 2 * d);
             if (e.caste.weight() < 1.2f) { hips.zRot += 1.4f * eased; hips.y += 5 * eased; head.zRot += 0.4f * eased; }
@@ -755,8 +779,29 @@ public class XenoModel extends EntityModel<XenoEntity> {
         secondary(e, pt);
         individual(e, age);
         if (e.caste.aquatic() && e.isInWater()) swim(e, age);
+        if (wings != null) wings(e, age);
         mutantAnim(e, age, pt);
+        flow(e, age);
     }
+
+    /** Carries the body over from wherever the last attack left it, so chained and interrupted moves run into each other instead of snapping. */
+    private void flow(XenoEntity e, float age) {
+        int n = all.length * 6; float[] p = e.posed; boolean fresh = p != null && age - e.posedAt < 4 && age >= e.posedAt;
+        if (p == null) p = e.posed = new float[n];
+        if (e.attack() != e.posedAttack) { e.posedAttack = e.attack(); if (fresh) { e.poseFrom = p.clone(); e.poseSwitch = age; } else e.poseFrom = null; }
+        float w = e.poseFrom == null ? 0 : 1 - smooth((age - e.poseSwitch) / 4f); if (w <= 0) e.poseFrom = null;
+        for (int i = 0, k = 0; i < all.length; i++, k += 6) {
+            ModelPart m = all[i];
+            if (w > 0) {
+                float[] f = e.poseFrom;
+                m.xRot += turn(f[k] - m.xRot) * w; m.yRot += turn(f[k + 1] - m.yRot) * w; m.zRot += turn(f[k + 2] - m.zRot) * w;
+                m.x += (f[k + 3] - m.x) * w; m.y += (f[k + 4] - m.y) * w; m.z += (f[k + 5] - m.z) * w;
+            }
+            p[k] = m.xRot; p[k + 1] = m.yRot; p[k + 2] = m.zRot; p[k + 3] = m.x; p[k + 4] = m.y; p[k + 5] = m.z;
+        }
+        e.posedAt = age;
+    }
+    private static float turn(float a) { a %= Mth.TWO_PI; return a > Mth.PI ? a - Mth.TWO_PI : a < -Mth.PI ? a + Mth.TWO_PI : a; }
 
     /** Secondary motion that needs entity state: banking into turns with the tail swinging out, hurt flinch, jump tuck and reach. */
     private void secondary(XenoEntity e, float pt) {
@@ -775,7 +820,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.35f * land; arm[s].xRot -= 0.3f * land; }
             for (int i = 0; i < TAIL; i++) tail[i].xRot -= 0.05f * land;
         }
-        if (!e.onGround() && !e.isInWater() && !e.isClimbing() && !e.isHanging()) {
+        if (!e.onGround() && !e.isInWater() && !e.isClimbing() && !e.isHanging() && e.move() != Move.FLY) {
             float vy = (float) e.getDeltaMovement().y, up = Mth.clamp(vy * 3f, -1f, 1f);
             for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.5f * Math.max(0, up); arm[s].xRot -= 0.6f * Math.max(0, up) + 0.5f * Math.max(0, -up); }   // tuck rising, stretch falling
         }
@@ -786,13 +831,29 @@ public class XenoModel extends EntityModel<XenoEntity> {
 
     public void pose(Caste c, float bipedBlend, Attack at, float t, float limbSwing, float amt, float age, float headYaw, float headPitch, boolean climb, boolean hang) { pose(c, bipedBlend, at, t, limbSwing, amt, age, headYaw, headPitch, climb ? 1f : 0f, hang ? 1f : 0f); }
 
+    /**
+     * Arm poses are authored as a reach (where the wrist goes). The joints then follow the film suit: mirrored about the shoulder-wrist line so the elbow
+     * always juts backward, never like a knee, and the hand carries on from the forearm, drooping rather than cocked up at a right angle.
+     */
+    private static void joints(float[] a) {
+        if (a[3] <= 0) return;
+        float el = Math.min(a[3], 2.5f), d = 2 * (float) Mth.atan2(10f * Mth.sin(el), 8.5f + 10f * Mth.cos(el));
+        a[4] = Mth.clamp(2 * el + a[4] - d, 1.2f, 2.35f); a[0] += d; a[3] = -el;
+    }
+    /** Blend one arm toward pitch, yaw, roll, elbow, wrist with weight w. */
+    private static void mix(float[] a, float w, float... v) { for (int i = 0; i < 5; i++) a[i] = Mth.lerp(w, a[i], v[i]); a[5] = Math.max(a[5], w); }
+
     /** climbAmt / hangAmt are 0..1 blend weights so wall and ceiling poses ease in and out. */
     public void pose(Caste c, float bipedBlend, Attack at, float t, float limbSwing, float amt, float age, float headYaw, float headPitch, float climbAmt, float hangAmt) {
+        boolean kick = at == Attack.WALL_KICK; if (kick && t >= 10) { at = Attack.POUNCE; t += 4; }                                      // off the wall it is a pounce
         if (at != Attack.NONE && at.hit > 0 && at.duration > at.hit + 8) t = t < at.hit ? t : t < at.hit + 2.5f ? at.hit : t - 2.5f;   // hit-stop: pose freezes 2.5 ticks on impact
         headYaw = Mth.wrapDegrees(headYaw);                                   // vanilla hands over head minus body without wrapping: across north that is off by a full turn, which the clamps below would freeze into a twisted neck
         root.getAllParts().forEach(ModelPart::resetPose);
         for (ModelPart p : root.getAllParts().toList()) { p.xScale = p.yScale = p.zScale = 1; p.visible = true; }
-        float b = smooth(bipedBlend);
+        float maim = mv(Move.MAIMED), low = Math.max(mv(Move.CRAWL), maim), aloft = mv(Move.FLY), wet = mv(Move.SWIM),
+                lurk = mv(Move.AMBUSH), guard = mv(Move.GUARD), prowl = mv(Move.PROWL), leap = mv(Move.LEAP),
+                dodge = mv(Move.DODGE_L) - mv(Move.DODGE_R), free = Math.max(Math.max(Math.max(maim, aloft), Math.max(wet, lurk)), Math.max(Math.max(guard, prowl), Math.max(leap, Math.abs(dodge))));
+        float b = smooth(bipedBlend) * (1 - low);
         float aw = 0;                                   // attack weight 0..1
         if (at != Attack.NONE) aw = smooth(t / 3f) * smooth((at.duration - t) / 4f);
 
@@ -867,14 +928,55 @@ public class XenoModel extends EntityModel<XenoEntity> {
             float sign = s == 0 ? 1 : -1;
             float swing = Mth.sin(ph + (s == 0 ? Mth.PI : 0));
             // biped: relaxed hang with ready claws, counter swing
-            A[s][0] = -0.4f + swing * 0.55f * spd * b - breathe * 0.04f;
+            A[s][0] = -1.0f + swing * 0.5f * spd * b - breathe * 0.04f;
             A[s][1] = sign * (-0.25f - 0.1f * b);                 // splay outward (yaw)
             A[s][2] = 0;
-            A[s][3] = 0.62f + 0.1f * (1 - spd) - swing * 0.2f * spd;   // arms hang nearly straight, no folded elbows
+            A[s][3] = 1.35f - 0.25f * spd - swing * 0.2f * spd;   // elbows drawn back past the flanks, forearms carried forward
             A[s][4] = 0.75f;                       // long fingers hang, claws down
             A[s][5] = 0;
         }
 
+        // ---------- how it carries itself between blows
+        if (free > 0.01f || low > 0.01f) {
+            float slow = Mth.sin(age * 0.16f);
+            if (low > 0) { P = Mth.lerp(low, P, 1.6f); jawOpen += 0.15f * low; for (int i = 0; i < TAIL; i++) { tailPitch[i] = Mth.lerp(low, tailPitch[i], i == 0 ? 0.06f : 0.012f); tailYaw[i] += low * 0.16f * Mth.sin(ph - i * 0.8f) * spd; } tailBaseX = Mth.lerp(low, tailBaseX, 0.02f); }
+            if (maim > 0) { legOv[0] = maim; legOv[1] = 12.5f; legOv[2] = 3.4f; chestX += maim * (-0.25f + 0.12f * Mth.sin(ph)); bodyY += maim * 0.2f * Mth.sin(ph); headZ += maim * 0.12f * Mth.sin(age * 0.5f); jawOpen += 0.5f * maim; }
+            if (guard > 0) {                                                                      // crest first, arms braced wide, creeping forward
+                P = Mth.lerp(guard, P, P + 0.3f * b); crouch += 1.6f * guard; neckX += 0.3f * guard; headX += 0.55f * guard; jawOpen += 0.1f * guard;
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], guard, -0.85f + 0.05f * slow, sg * -0.75f, sg * -0.25f, 1.0f, 0.2f); }
+            }
+            if (prowl > 0) {                                                                      // side-stepping half crouched, claws spread, face nailed to the prey
+                crouch += 1.3f * prowl; chestX += 0.1f * prowl; jawOpen += (0.3f + 0.15f * slow) * prowl; headZ += 0.12f * Mth.sin(age * 0.11f) * prowl;
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], prowl * b, -1.0f + 0.12f * Mth.sin(age * 0.13f + s * 1.6f), sg * (-0.6f + 0.08f * slow), sg * -0.25f, 1.25f, -0.25f); }
+                for (int i = 0; i < TAIL; i++) { tailPitch[i] -= prowl * 0.055f * i * b; tailYaw[i] += prowl * 0.12f * Mth.sin(age * 0.14f - i * 0.6f); }
+            }
+            if (dodge != 0) {                                                                     // thrown sideways, one flank dropped, tail whipping the other way
+                float w = Math.abs(dodge); crouch += 2.6f * w; hRoll += -0.42f * dodge; chestZ += 0.3f * dodge; headZ += 0.2f * dodge; jawOpen += 0.4f * w;
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], w, sg * dodge > 0 ? -0.95f : -0.3f, sg * -0.9f, sg * -0.4f, 0.5f, 0.2f); }
+                for (int i = 0; i < TAIL; i++) tailYaw[i] -= dodge * 0.17f;
+            }
+            if (leap > 0) {                                                                       // full stretch
+                P = Mth.lerp(leap, P, 1.45f); crouch -= 2 * leap; headX -= 0.1f * leap; legOv[0] = Math.max(legOv[0], leap); legOv[1] = 10f; legOv[2] = 10.5f; tailBaseX = Mth.lerp(leap, tailBaseX, 0.05f);
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], leap, -2.0f, sg * -0.35f, 0, 0.2f, 0.25f); }
+                for (int i = 0; i < TAIL; i++) tailPitch[i] = Mth.lerp(leap, tailPitch[i], -0.03f);
+            }
+            if (aloft > 0) {                                                                        // slung beneath the wings: body level, legs trailing, great arms tucked
+                P = Mth.lerp(aloft, P, 1.2f); legOv[0] = Math.max(legOv[0], aloft); legOv[1] = 9f; legOv[2] = 10f + slow * 0.6f; tailBaseX = Mth.lerp(aloft, tailBaseX, 0.12f);
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], aloft, -0.35f + 0.08f * slow, sg * -0.2f, 0, 1.7f, 0.6f); }
+                for (int i = 0; i < TAIL; i++) { tailPitch[i] = Mth.lerp(aloft, tailPitch[i], 0.03f + 0.06f * Mth.sin(age * 0.21f - i * 0.6f)); tailYaw[i] = Mth.lerp(aloft, tailYaw[i], 0.08f * Mth.sin(age * 0.09f - i * 0.5f)); }
+            }
+            if (wet > 0) {                                                                        // eel-like: a wave runs from the shoulders down the tail, limbs folded away between strokes
+                float w = age * 0.34f; P = Mth.lerp(wet, P, 1.5f); legOv[0] = Math.max(legOv[0], wet); legOv[1] = 9.5f + 2.5f * Mth.sin(w); legOv[2] = 8.5f; tailBaseX = Mth.lerp(wet, tailBaseX, 0.02f);
+                bodyX += wet * 0.1f * Mth.sin(w); chestX += wet * -0.14f * Mth.sin(w + 0.8f); neckX += wet * 0.1f * Mth.sin(w + 1.6f);
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], wet, 1.35f + 0.2f * Mth.sin(w + s), sg * -0.15f, 0, 0.35f, 0.2f); }
+                for (int i = 0; i < TAIL; i++) { tailPitch[i] = Mth.lerp(wet, tailPitch[i], (0.1f + 0.03f * i) * Mth.sin(w - 0.6f - i * 0.62f)); tailYaw[i] = Mth.lerp(wet, tailYaw[i], (0.08f + 0.02f * i) * Mth.sin(w * 0.5f - i * 0.5f)); }
+            }
+            if (lurk > 0) {                                                                       // folded into the wall: skull tucked, arms round the knees, tail coiled about the feet
+                P = Mth.lerp(lurk, P, 0.95f); crouch += 6.2f * lurk; chestX += 0.45f * lurk; neckX += 0.55f * lurk; headX += 0.1f * lurk; jawOpen *= 1 - lurk; neckY *= 1 - lurk; headY *= 1 - lurk;
+                for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; mix(A[s], lurk, -0.75f, sg * 0.35f, 0, 2.0f, 0.9f); }
+                for (int i = 0; i < TAIL; i++) { tailYaw[i] = Mth.lerp(lurk, tailYaw[i], i < 2 ? 0.5f : 0.62f); tailPitch[i] = Mth.lerp(lurk, tailPitch[i], i == 0 ? 0.1f : 0.02f); } tailBaseX = Mth.lerp(lurk, tailBaseX, 0.15f);
+            }
+        }
         // ---------- wall climbing: upright against the wall, hands and feet alternately reaching
         float cph = age * 0.55f;
         float cl = at == Attack.NONE ? climbAmt * (1 - hangAmt) : 0, hg = hangAmt;
@@ -892,7 +994,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         // ---------- ceiling hang: belly to the ceiling, claws gripping, tail dangling
         if (hang) {
             hRoll += Mth.PI * hg;
-            for (int s = 0; s < 2; s++) { A[s][0] = Mth.lerp(hg, A[s][0], -2.9f + 0.05f * Mth.sin(age * 0.07f + s)); A[s][1] = Mth.lerp(hg, A[s][1], (s == 0 ? 1 : -1) * -0.75f); A[s][3] = Mth.lerp(hg, A[s][3], 0.15f); A[s][4] = Mth.lerp(hg, A[s][4], -0.3f); A[s][5] = Math.max(A[s][5], hg); }
+            for (int s = 0; s < 2; s++) { A[s][0] = Mth.lerp(hg, A[s][0], -2.9f + 0.05f * Mth.sin(age * 0.07f + s) + 0.55f * spd * Mth.sin(ph + s * Mth.PI)); A[s][1] = Mth.lerp(hg, A[s][1], (s == 0 ? 1 : -1) * -0.75f); A[s][3] = Mth.lerp(hg, A[s][3], 0.15f); A[s][4] = Mth.lerp(hg, A[s][4], -0.3f); A[s][5] = Math.max(A[s][5], hg); }
             headX += 0.9f * hg; jawOpen += (0.15f + 0.2f * Math.max(0, Mth.sin(age * 0.05f))) * hg;
             for (int i = 0; i < TAIL; i++) { tailPitch[i] += 0.12f * hg; tailYaw[i] += Mth.sin(age * 0.06f - i * 0.5f) * 0.08f * hg; }
         }
@@ -939,7 +1041,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
                     innerExt += kf(t, 0, 0, 9, 0, 11, 3, 18, 0);
                     tailYaw[0] += kf(t, 0, 0, 7, 0.6f, 15, -0.6f, 24, 0);
                 }
-                case TAIL_STAB -> {
+                case TAIL_STAB, SHIELD_RIP -> {
                     // wind-up: tail rises and arches over the back, draws back, then snaps forward over the shoulder
                     float curl = kf(t, 0, 0.25f, 6, 0.6f, 9, 0.5f, 11, 1.12f, 13, 1.05f, 17, 0.9f, 22, 0);
                     for (int i = 0; i < TAIL; i++) {
@@ -948,6 +1050,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
                     }
                     tailBaseX = -0.3f - 0.3f * curl;
                     hipZ += kf(t, 0, 0, 7, 1.5f, 11, -1.5f, 22, 0);
+                    if (at == Attack.SHIELD_RIP) { float yank = kf(t, 11, 0, 15, 1, 19, 0.8f, 26, 0); hipZ += 3.5f * yank; chestX -= 0.45f * yank; bodyY += 0.35f * yank; crouch += 1.5f * yank; for (int i = 0; i < TAIL; i++) { tailPitch[i] += 0.12f * yank; tailYaw[i] += 0.1f * yank; } }   // hooked: heave it away
                     crouch += kf(t, 0, 0, 7, 1.5f, 11, 0, 22, 0);
                     chestX += kf(t, 0, 0, 7, -0.25f, 11, 0.3f, 22, 0);
                     headX += kf(t, 0, 0, 7, -0.2f, 11, 0.2f, 22, 0);
@@ -1331,6 +1434,39 @@ public class XenoModel extends EntityModel<XenoEntity> {
                     }
                     chestX += 0.1f * Mth.sin(t * 1.05f) * aw; crouch += aw; jawOpen += 0.6f * aw;
                 }
+                case EXECUTE -> {                                                          // knees and claws on the prey, lips peel back, the jaw opens by degrees, one thrust
+                    float on = kf(t, 5, 0, 12, 1, 62, 1, 70, 0), near = kf(t, 14, 0, 34, 1, 50, 0.7f, 54, 1.25f, 60, 0.6f, 66, 0), shiver = Mth.sin(t * 2.6f) * kf(t, 20, 0, 34, 1, 52, 1, 54, 0);
+                    P = Mth.lerp(on, P, 1.18f); crouch += 3.2f * on; hipZ -= kf(t, 0, 0, 5, 1.2f, 10, -3f, 62, -2f, 76, 0);
+                    chestX += -0.12f * on + kf(t, 0, 0, 6, -0.4f, 10, 0.25f, 50, 0, 52, -0.22f, 54, 0.3f, 60, 0, 66, -0.5f, 76, 0); neckX += 0.3f * near + kf(t, 48, 0, 52, -0.35f, 54, 0.3f, 60, 0, 66, -0.4f, 76, 0); headX += 0.42f * near + kf(t, 62, 0, 67, -0.6f, 72, -0.4f, 76, 0);
+                    headZ += 0.3f * Mth.sin(t * 0.16f) * kf(t, 14, 0, 20, 1, 44, 0.6f, 50, 0) + shiver * 0.02f; headY += shiver * 0.02f;
+                    jawOpen += kf(t, 0, 0.3f, 8, 1.0f, 16, 0.15f, 24, 0.2f, 48, 1.35f, 53, 1.45f, 56, 0.9f, 62, 0.2f, 67, 1.3f, 76, 0.1f); innerExt += kf(t, 30, 0, 46, 2.6f, 51, 0.4f, 53.5f, 0.2f, 54.5f, 9f, 57, 8.6f, 61, 0);
+                    for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; A[s][0] = kf(t, 0, -0.8f, 6, -2.2f, 10, -0.95f, 62, -0.9f, 76, -0.6f); A[s][1] = sg * kf(t, 0, -0.2f, 6, -0.7f, 10, -0.15f, 76, -0.2f); A[s][3] = kf(t, 0, 0.9f, 6, 1.2f, 10, 0.25f, 62, 0.3f, 76, 0.9f); A[s][4] = kf(t, 0, 0.3f, 10, -0.5f, 62, -0.5f, 76, 0.3f); A[s][5] = aw; }
+                    for (int i = 0; i < TAIL; i++) { tailPitch[i] -= (0.05f + 0.05f * i) * on; tailYaw[i] += 0.12f * Mth.sin(t * 0.2f - i * 0.6f) * on; }
+                }
+                case DRAG_UNDER, ABDUCT -> {                                               // both claws sunk in; the abductor runs with one arm trailing its catch behind
+                    boolean haul = at == Attack.ABDUCT; float in = kf(t, 0, 0, 5, 1, 8, 1, 14, 0), lug = kf(t, 8, 0, 16, 1, dur - 4, 1, dur, 0);
+                    jawOpen += 0.8f * in + 0.25f * lug; chestX += 0.2f * in; hipZ -= 1.6f * in;
+                    for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; A[s][0] = Mth.lerp(in, haul ? 1.15f : -1.35f + 0.25f * Mth.sin(t * 0.7f + s * 2), -1.8f); A[s][1] = sg * (haul ? Mth.lerp(in, -0.3f, -0.4f) : 0.25f); A[s][3] = Mth.lerp(in, haul ? 0.25f : 0.8f, 0.2f); A[s][4] = -0.4f; A[s][5] = haul && s == 0 ? aw * in : aw; }
+                    if (haul) { chestY += -0.22f * lug; headY += 0.2f * lug; crouch += 0.8f * lug; } else { headZ += 0.3f * Mth.sin(t * 0.8f) * lug; bodyY += 0.2f * Mth.sin(t * 0.8f) * lug; }
+                }
+                case ACID_GASH -> {                                                        // raises one forearm, rakes it open, flings the blood
+                    float up = kf(t, 0, 0, 10, 1, 19, 1, 22, 0), out = kf(t, 19, 0, 22, 1, 32, 0.9f, 44, 0), rake = kf(t, 10, 0, 13, 1, 18, -0.6f, 22, 0);
+                    chestY += -0.25f * up + 0.7f * out; chestX += 0.2f * up - 0.25f * out; neckX += 0.2f * up - 0.3f * out; headX += 0.25f * up - 0.55f * out; headY -= 0.25f * up; jawOpen += 0.3f * up + 1.3f * out; crouch += 1.5f * up + 0.6f * out;
+                    A[0][0] = kf(t, 0, -0.6f, 10, -1.45f, 19, -1.4f, 22, -1.7f, 32, -1.6f, 44, -0.6f); A[0][1] = kf(t, 0, -0.2f, 10, 0.7f, 19, 0.7f, 23, -1.3f, 32, -1.1f, 44, -0.2f); A[0][3] = kf(t, 0, 0.9f, 10, 1.7f, 19, 1.7f, 22, 0.1f, 32, 0.2f, 44, 0.9f); A[0][4] = 0.2f; A[0][5] = aw;
+                    A[1][0] = -1.3f + 0.35f * rake; A[1][1] = kf(t, 0, 0.2f, 10, -0.85f, 18, -0.6f, 24, 0.7f, 44, 0.2f); A[1][3] = 1.6f - 0.5f * rake; A[1][4] = 0.5f; A[1][5] = aw;
+                    for (int i = 0; i < TAIL; i++) tailPitch[i] -= 0.05f * i * out;
+                }
+                case DIVE -> {                                                             // rears back on the wings, stoops, talons forward, then hauls the catch up
+                    float rear = kf(t, 0, 0, 9, 1, 13, 0), stoop = kf(t, 11, 0, 15, 1, 40, 1, 46, 0), grip = kf(t, 40, 0, 46, 1, 64, 1, 68, 0);
+                    P = Mth.lerp(rear, Mth.lerp(stoop, P, 1.55f), 0.5f); chestX += -0.25f * rear; headX += -0.3f * rear + 0.2f * grip; jawOpen += 0.5f * rear + 1.2f * stoop + 0.2f * grip; legOv[0] = 1; legOv[1] = Mth.lerp(grip, Mth.lerp(rear, 9, -4), -0.5f); legOv[2] = Mth.lerp(grip, 10, 14);
+                    for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; A[s][0] = kf(t, 0, -0.35f, 9, -1.4f, 15, -0.5f, 28, -1.9f, 44, -1.0f, 64, -0.6f, 70, -0.35f); A[s][1] = sg * kf(t, 0, -0.2f, 9, -0.9f, 28, -0.3f, 46, 0.25f, 68, -0.7f, 80, -0.2f); A[s][3] = kf(t, 0, 1.7f, 9, 1.0f, 15, 1.5f, 28, 0.2f, 46, 0.7f, 68, 0.3f, 80, 1.7f); A[s][4] = 0.1f; A[s][5] = aw; }
+                }
+                case WALL_KICK -> {                                                        // two bounds up, a beat clinging sideways, then off
+                    float on = kf(t, 0, 0, 4, 1, 9, 1, 10, 0.8f);
+                    hRoll += -wallSide * 0.85f * on; crouch += 4.5f * on; chestX += 0.25f * on; jawOpen += 0.6f * on; headZ += wallSide * 0.5f * on;
+                    for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; A[s][0] = -1.6f; A[s][1] = sg * -0.6f; A[s][3] = 1.1f; A[s][4] = -0.3f; A[s][5] = aw; }
+                    for (int i = 0; i < TAIL; i++) tailPitch[i] -= 0.05f * i * on;
+                }
                 case CREST_RAM -> {
                     headX += kf(t, 0, 0, 5, -0.7f, 8, -0.8f, 11, 0.55f, 18, 0.3f, 26, 0); neckX += kf(t, 0, 0, 8, -0.5f, 11, 0.5f, 26, 0);
                     chestX += kf(t, 0, 0, 8, -0.35f, 11, 0.5f, 18, 0.2f, 26, 0); crouch += kf(t, 0, 0, 8, 2f, 11, -0.3f, 26, 0); hipZ += kf(t, 0, 0, 8, 1.6f, 11, -2.2f, 26, 0);
@@ -1370,11 +1506,14 @@ public class XenoModel extends EntityModel<XenoEntity> {
         float hAct = H - crouch;
         hAct = Mth.lerp(hg, hAct, 4.5f);
         hAct = Mth.lerp(cl, hAct, 12f);
+        hAct = Mth.lerp(low, hAct, 4.3f);
+        if (kick) hRoll += -wallSide * 0.85f * kf(t, 14, 1, 17, 0) * (at == Attack.POUNCE ? 1 : 0);
         hips.y = 24 - hAct + bob;
         hips.z = 1 + hipZ + (1 - b) * -1.5f;
         hips.x = 0.7f * Mth.sin(ph) * spd * (1 - gal); hips.yRot = hipYaw;
-        hips.zRot = walkRoll + hRoll; hips.xRot = flip;
+        hips.zRot = walkRoll + hRoll; hips.xRot = flip - pitch;
         // quad body is long: shorten "bipedal" crouch effect on hips height etc handled by IK
+        float side = drift * moving * (1 - Math.max(cl, Math.max(hg, Math.max(aloft, wet)))) * (at == Attack.NONE ? 1 : 0); hips.yRot += side * 0.85f; bodyY -= side * 0.45f; chestY -= side * 0.35f;     // legs walk where the body goes, the torso stays on the prey
         body.xRot = P + bodyX; body.yRot = bodyY; body.zRot = walkRoll * -1.5f;
         float aim = P - Mth.lerp(b, 0.15f, 0.42f);                    // how much the head must tilt back up
         chest.xRot = chestX - aim * 0.22f; chest.yRot = chestY; chest.zRot = chestZ;
@@ -1382,7 +1521,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         head.xRot = headX - aim * 0.34f - 0.22f * b + Mth.clamp(headPitch, -45, 45) * Mth.DEG_TO_RAD * 0.7f;
         head.yRot = headY + Mth.clamp(headYaw, -60, 60) * Mth.DEG_TO_RAD * 0.3f; head.zRot = headZ;
         neck.yRot = Mth.clamp(neck.yRot, -0.55f, 0.55f); head.yRot = Mth.clamp(head.yRot, -0.6f, 0.6f);          // glance, idle sweep and banking may add up to more than a neck can turn
-        float gaze = body.xRot + chest.xRot + neck.xRot + head.xRot, over = (gaze - Mth.clamp(gaze, -1.2f, 0.6f)) * (1 - Math.max(cl, hg)) * (flip == 0 ? 1 : 0);   // a hunter keeps its face on the prey: however far the torso dives, the skull never points at its own feet
+        float gaze = body.xRot + chest.xRot + neck.xRot + head.xRot, over = (gaze - Mth.clamp(gaze, -1.2f, 0.6f)) * (1 - Math.max(Math.max(cl, hg), guard * 0.5f)) * (flip == 0 ? 1 : 0);   // a hunter keeps its face on the prey: however far the torso dives, the skull never points at its own feet
         neck.xRot -= over * 0.5f; head.xRot -= over * 0.5f;
         jaw.xRot = Mth.clamp(jawOpen, 0, 1.5f);
         float reach = Mth.clamp(innerExt * 0.5f, 0, 1);                                     // folded inside the mouth at rest, telescopes about 12 units out on a bite
@@ -1393,6 +1532,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         neck.xScale = neck.zScale = neckScale;
         root.yRot = rootSpin;
         tubeL.xRot = Mth.lerp(b, -0.45f, 0.35f) + breathe * 0.03f - und * 0.2f; tubeR.xRot = tubeL.xRot;     // canon: the dorsal pipes rise up and away from the back
+        if (low > 0) { tubeL.xRot = Mth.lerp(low, tubeL.xRot, -1.3f); tubeR.xRot = tubeL.xRot; }
         tubeL.yRot = Mth.lerp(b, 0.1f, 0.34f) + und * 0.3f; tubeR.yRot = -tubeL.yRot;
 
         // extra Queen arms flutter
@@ -1441,34 +1581,37 @@ public class XenoModel extends EntityModel<XenoEntity> {
             float ty = footH - lift - stepLift[s] - 2.2f * b * (1 - legOv[0]) - 5.5f * (Mth.sin(rest + Math.max(0, roll)) - Mth.sin(rest));   // ankle held high: digitigrade stance
             tz = Mth.lerp(legOv[0], tz, legOv[1]); ty = Mth.lerp(legOv[0], ty, legOv[2] + legOv[3] * Mth.sin(cph + s * Mth.PI));
             float lk = sp.legK;
+            float splay = 1.05f * low * (1 - maim); ty = Mth.lerp(low * (1 - maim), ty, Math.max(4.5f, ty / Mth.cos(splay)));                                                          // crawling: legs fold out sideways like a lizard's
             float[] a = ik(tz, ty, 8f * lk, 8f * lk, true);
             thigh[s].yScale = lk;
             thigh[s].xRot = Mth.clamp(a[0], -2.2f, 2.2f); shin[s].xRot = Mth.clamp(a[1] - a[0], -2.7f, 2.7f);   // knee never folds the shin flat against the thigh
             foot[s].xRot = -a[1] + Mth.lerp(legOv[0], 0.0f, 0.9f) + lift * 0.04f + rest + roll;   // heel lifted: toe-walking stance like the film suit
-            thigh[s].zRot = (s == 0 ? -1 : 1) * (0.06f + (c.attacks.contains(Attack.LAY) ? 0.2f * b : 0f)); 
+            thigh[s].zRot = (s == 0 ? -1 : 1) * (splay + 0.06f + (c.attacks.contains(Attack.LAY) ? 0.2f * b : 0f)); 
         }
 
         // ---------- arms: quad -> IK to ground, biped -> authored pose; attack weight overrides
         float t1 = body.xRot, t2 = t1 + chest.xRot, c1 = Mth.cos(t1), s1 = Mth.sin(t1), c2 = Mth.cos(t2), s2 = Mth.sin(t2);      // true shoulder position, so the palms meet the ground however the spine bends
         float shoulderUp = -(body.y + chest.y * c1 - chest.z * s1 + arm[0].y * c2 - arm[0].z * s2), shoulderZ = body.z + chest.y * s1 + chest.z * c1 + arm[0].y * s2 + arm[0].z * c2;
         for (int s = 0; s < 2; s++) {
+            joints(A[s]);
             float u = ((ph / Mth.TWO_PI) + (s == 0 ? 0.5f : Mth.lerp(gal, 1f, 0.62f))) % 1f; if (u < 0) u += 1;
             float stride = Math.min(7.5f * sp.armK, Math.max(stridePlant, 7.5f * runK)) * moving;
             float gz, lift;
             if (u < duty) { gz = Mth.lerp(u / duty, -stride, stride); lift = 0; }
             else { float k = (u - duty) / (1 - duty); gz = Mth.lerp(smooth(k), stride, -stride); lift = Mth.sin(k * Mth.PI) * (2f + 2f * spd + 2f * runK); }
             float wz = shoulderZ - 3.5f + gz;                                // hand ground contact (hips frame z)
-            float[] q = ik(wz - shoulderZ, Math.max(1f, hAct + shoulderUp - 1.6f - lift), 8.5f * sp.armK, 10f * sp.armK, false);
+            float armOut = 0.95f * low;
+            float[] q = ik(wz - shoulderZ, Math.max(1f, hAct + shoulderUp - 1.6f - lift) / Mth.cos(armOut), 8.5f * sp.armK, 10f * sp.armK, false);
             float qPitch = q[0], qEl = q[1] - q[0], qHand = -q[1];
             float wq = 1 - b;
             float pitch = Mth.lerp(wq, A[s][0], qPitch);        // A[][0] is world pitch; IK result is world too
             float el = Mth.lerp(wq, A[s][3], Math.max(qEl, -2.55f));   // never fold the forearm past ~146 degrees (low crouches used to double it back on itself)
             float hnd = Mth.lerp(wq, A[s][4], qHand);
-            float yaw = Mth.lerp(wq, A[s][1], (s == 0 ? 1 : -1) * -0.05f);
+            float yaw = Mth.lerp(wq, A[s][1], (s == 0 ? 1 : -1) * (-0.05f - armOut));
             float roll = Mth.lerp(wq, A[s][2], 0);
             // attack override (world values)
             float w = A[s][5];
-            if (at != Attack.NONE || climbing || hang) {
+            if (at != Attack.NONE || climbing || hang || free > 0.01f) {
                 pitch = Mth.lerp(w, pitch, A[s][0]); el = Mth.lerp(w, el, A[s][3]); hnd = Mth.lerp(w, hnd, A[s][4]);
                 yaw = Mth.lerp(w, yaw, A[s][1]); roll = Mth.lerp(w, roll, A[s][2]);
             }

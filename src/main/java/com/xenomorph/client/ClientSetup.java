@@ -133,4 +133,12 @@ public final class ClientSetup {
             super.render(e, yaw, pt, ps, buf, light);
         }
     }
+
+    /** Victims pinned or dragged by a xeno lie down without a bed; the vanilla renderer then always points them west, so turn them along their body here. */
+    @Mod.EventBusSubscriber(modid = XenomorphMod.ID, value = Dist.CLIENT)
+    public static class Lying {
+        private static boolean is(net.minecraft.world.entity.LivingEntity e) { return e.getPose() == net.minecraft.world.entity.Pose.SLEEPING && e.getSleepingPos().isEmpty(); }
+        @SubscribeEvent public static void pre(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) { if (is(e.getEntity())) { e.getPoseStack().pushPose(); e.getPoseStack().mulPose(com.mojang.math.Axis.YP.rotationDegrees(e.getEntity().yBodyRot)); } }
+        @SubscribeEvent public static void post(net.minecraftforge.client.event.RenderLivingEvent.Post<?, ?> e) { if (is(e.getEntity())) e.getPoseStack().popPose(); }
+    }
 }

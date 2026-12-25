@@ -62,7 +62,15 @@ public enum Attack {
     ICICLE_VOLLEY(38, 16, 5, 26),   // freezing icicle barrage
     THORN_PATCH(30, 12, 3, 18),     // sentry vines burst from the ground
     GUST(30, 12, 0, 9),
-    ACID_BEAM(90, 34, 5, 44);       // Godzilla-morph: charged acid beam that sweeps and dissolves blocks             // leaf-blower gust that shoves everything away      // ceiling ambush: drop onto prey (only chosen from the hanging state)
+    ACID_BEAM(90, 34, 5, 44),       // Godzilla-morph: charged acid beam that sweeps and dissolves blocks
+    // --- situational moves, open to every fitting body (see XenoTactics.extras)
+    EXECUTE(76, 10, 0, 3),          // pin weakened prey, bare the lips, inner jaw through the skull
+    DRAG_UNDER(60, 8, 0, 3.2),      // seize a swimmer from below and drown it
+    SHIELD_RIP(26, 11, 0, 5),       // tail hooks a raised shield out of the hand
+    ABDUCT(420, 8, 0, 3),           // drag weakened prey to the hive and wall it in
+    ACID_GASH(44, 22, 0, 4),        // open its own arm: the blood eats walls and attackers
+    DIVE(80, 12, 0, 26),            // winged queens: stoop, seize, climb, drop
+    WALL_KICK(30, 10, 4, 12);       // spring off a wall onto the prey
 
     public final int duration, hit;
     public final double min, max;

@@ -350,5 +350,6 @@
  "entity.xenomorph.phantom_xeno": "Phantom Xenomorph",
  "item.xenomorph.phantom_xeno_spawn_egg": "Phantom Xenomorph Spawn Egg",
  "entity.xenomorph.godzillamorph": "Godzilla-morph",
- "item.xenomorph.godzillamorph_spawn_egg": "Godzilla-morph Spawn Egg"
+ "item.xenomorph.godzillamorph_spawn_egg": "Godzilla-morph Spawn Egg",
+ "xenomorph.struggle": "Tap SNEAK to break free!  %s"
 }

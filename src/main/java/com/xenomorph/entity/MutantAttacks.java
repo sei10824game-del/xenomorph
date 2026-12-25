@@ -300,13 +300,18 @@ final class MutantAttacks {
 
     /** Acid dissolves the blocks around the impact: a share of the sphere each pulse, skipping unbreakable blocks; needs mobGriefing and the acidMelt config. */
     static void melt(ServerLevel sl, XenoEntity x, BlockPos c, double rad, int max) {
-        if (!XenoConfig.ACID_MELT.get() || !sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
+        if (XenoConfig.ACID_MELT.get()) eat(sl, x, c, rad, max, 1e9f);
+    }
+    /** Acid blood on a wall: a small hole; containers and anything as tough as obsidian hold. */
+    static void dissolve(ServerLevel sl, XenoEntity x, BlockPos c, double rad, int max) { if (XenoConfig.ACID_BREACH.get()) eat(sl, x, c, rad, max, 600); }
+    private static void eat(ServerLevel sl, XenoEntity x, BlockPos c, double rad, int max, float tough) {
+        if (!sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return;
         var air = Blocks.AIR.defaultBlockState(); int done = 0, r = (int) Math.ceil(rad);
         for (int i = 0; i < 160 && done < max; i++) {
             BlockPos q = c.offset(x.getRandom().nextInt(2 * r + 1) - r, x.getRandom().nextInt(2 * r + 1) - r, x.getRandom().nextInt(2 * r + 1) - r);
             if (q.distSqr(c) > rad * rad) continue;
             var st = sl.getBlockState(q);
-            if (st.isAir() || st.getDestroySpeed(sl, q) < 0) continue;
+            if (st.isAir() || st.getDestroySpeed(sl, q) < 0 || tough < 1e9f && (st.hasBlockEntity() || st.getBlock().getExplosionResistance() >= tough)) continue;
             sl.setBlock(q, air, 3); done++;
             if (done % 6 == 0) sl.sendParticles(ParticleTypes.ITEM_SLIME, q.getX() + .5, q.getY() + .5, q.getZ() + .5, 3, 0.3, 0.3, 0.3, 0.05);
         }

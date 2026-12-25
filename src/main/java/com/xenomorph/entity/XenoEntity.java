@@ -40,9 +40,12 @@ public class XenoEntity extends Monster {
     private static final EntityDataAccessor<Boolean> CLIMB = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> HANG = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> VET = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // veterancy 0..3, grows with kills
+    private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PINNED = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // id of the victim lying under us, -1 = none
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
 
     public final Caste caste;
+    public final XenoTactics tac = new XenoTactics(this);
     public int attackTick;
     public float climbAmt, climbAmtO, hangAmt, hangAmtO;     // client-side eased 0..1 blends for the wall / ceiling poses
     public float bipedAmt, bipedAmtO;          // client-side blended stance 0=quad 1=biped
@@ -92,14 +95,18 @@ public class XenoEntity extends Monster {
         super.defineSynchedData();
         entityData.define(BIPED, false);
         entityData.define(ATTACK, 0);
+        entityData.define(MOVE, 0);
+        entityData.define(PINNED, -1);
         entityData.define(CLIMB, false);
         entityData.define(HANG, false);
         entityData.define(VET, 0);
     }
+    public XenoTactics.Move move() { return XenoTactics.Move.values()[entityData.get(MOVE)]; }
+    void setMove(XenoTactics.Move m) { entityData.set(MOVE, m.ordinal()); }
     public boolean isClimbing() { return entityData.get(CLIMB); }
     public boolean isHanging() { return entityData.get(HANG); }
     public boolean canHang() { return XenoConfig.ENABLE_CEILING_AMBUSH.get() && caste.attacks.contains(Attack.DROP_STRIKE); }
-    private int hangTimer = 100, climbGrace;
+    private int hangTimer = 100, climbGrace, climbStall, climbOff;
     private int musicT, callUntil, memT, cmdT, kills;
     /** Individual look seed in [0,1): stable per entity (UUID), identical on client and server. */
     public float seed() { long h = getUUID().getLeastSignificantBits() * 0x9E3779B97F4A7C15L ^ getUUID().getMostSignificantBits(); h ^= h >>> 29; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 32; return (h & 0xFFFFFF) / (float) 0x1000000; }
@@ -119,15 +126,22 @@ public class XenoEntity extends Monster {
     private void stopMusic() { musicT = 0; if (boss != null) for (var pl : boss.getPlayers()) pl.connection.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(XenomorphMod.BOSS_THEME.getId(), net.minecraft.sounds.SoundSource.MUSIC)); }
     private net.minecraft.server.level.ServerBossEvent boss;   // only for the giants (hp >= 250)
     private boolean landed;
-    @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level l) { return new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, l); }
+    @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level l) {
+        return new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, l) {
+            @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int n) { nodeEvaluator = new XenoTactics.Evaluator(); nodeEvaluator.setCanPassDoors(true); return new net.minecraft.world.level.pathfinder.PathFinder(nodeEvaluator, n); }
+        };
+    }
     @Override public void travel(Vec3 v) {
         if (caste != null && caste.aquatic() && isEffectiveAi() && isInWater()) { moveRelative(0.02f + getSpeed() * 0.5f, v); move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement()); setDeltaMovement(getDeltaMovement().scale(0.9)); if (getTarget() == null) setDeltaMovement(getDeltaMovement().add(0, -0.005, 0)); }
+        else if (isEffectiveAi() && move() == XenoTactics.Move.SWIM) { move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement()); setDeltaMovement(getDeltaMovement().scale(0.9)); }
+        else if (isEffectiveAi() && move() == XenoTactics.Move.PROWL && onGround()) { setSpeed(0.055f * Mth.sqrt(caste.scale)); super.travel(new Vec3(tac.strafe, 0, tac.forward)); }
         else super.travel(v);
     }
-    @Override public boolean canBreatheUnderwater() { return caste != null && caste.aquatic() || super.canBreatheUnderwater(); }
+    @Override public float getSpeed() { return super.getSpeed() * (tac == null ? 1 : tac.speedK()); }
+    @Override public boolean canBreatheUnderwater() { return true; }                       // they do without air altogether
     @Override public boolean isPushedByFluid() { return !(caste != null && caste.aquatic()); }
     @Override public boolean onClimbable() { return isClimbing(); }
-    @Override public boolean isImmobile() { return isHanging() || super.isImmobile(); }
+    @Override public boolean isImmobile() { return isHanging() || move() == XenoTactics.Move.AMBUSH || super.isImmobile(); }
     @Override public boolean causeFallDamage(float f, float m, DamageSource s) { return false; }
 
     /** Cling to a ceiling above (dark places only, called from idle AI). */
@@ -170,7 +184,8 @@ public class XenoEntity extends Monster {
         setYRot(Mth.rotLerp(0.3f, getYRot(), yaw)); setYBodyRot(getYRot()); setYHeadRot(getYRot());
         if (hd < 4.8 && getY() - t.getY() < 9 && hasLineOfSight(t)) { startAttack(Attack.DROP_STRIKE); return; }
         if (hd < 24 && hd > 0.1) {
-            Vec3[] steps = {new Vec3(dx / hd * 0.17, 0, dz / hd * 0.17), new Vec3(Math.signum(dx) * 0.17, 0, 0), new Vec3(0, 0, Math.signum(dz) * 0.17)};
+            double q = hd > 7 ? 0.32 : 0.17;                                           // runs along the ceiling, then creeps the last stretch
+            Vec3[] steps = {new Vec3(dx / hd * q, 0, dz / hd * q), new Vec3(Math.signum(dx) * q, 0, 0), new Vec3(0, 0, Math.signum(dz) * q)};
             for (Vec3 st : steps) {
                 BlockPos n = BlockPos.containing(getX() + st.x, getBoundingBox().maxY + 0.05, getZ() + st.z);
                 if (level().noCollision(this, getBoundingBox().move(st)) && level().getBlockState(n).isFaceSturdy(level(), n, net.minecraft.core.Direction.DOWN)) { setPos(getX() + st.x, getY(), getZ() + st.z); break; }
@@ -184,16 +199,17 @@ public class XenoEntity extends Monster {
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (key == ATTACK) attackTick = 0;
-        if (key == BIPED) refreshDimensions();
+        if (key == BIPED || key == MOVE) refreshDimensions();
     }
     @Override public EntityDimensions getDimensions(Pose pose) {
         EntityDimensions d = super.getDimensions(pose);
+        if (move() == XenoTactics.Move.CRAWL || move() == XenoTactics.Move.MAIMED) return EntityDimensions.scalable(d.width, Math.min(d.height * 0.55f, move() == XenoTactics.Move.CRAWL ? 0.9f : d.height * 0.4f));
         return isBiped() ? d : EntityDimensions.scalable(d.width, d.height * 0.55f);
     }
     @Override protected float getStandingEyeHeight(Pose pose, EntityDimensions dim) { return dim.height * 0.82f; }
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this) { @Override public boolean canUse() { return move() != XenoTactics.Move.SWIM && super.canUse(); } });
         goalSelector.addGoal(1, new XenoAttackGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
@@ -228,7 +244,7 @@ public class XenoEntity extends Monster {
     // ---------- attack control ----------
     public void startAttack(Attack a) {
         entityData.set(ATTACK, a.ordinal());
-        attackTick = 0; held = null; impaled = false; landed = false;
+        attackTick = 0; held = null; impaled = false; landed = false; tac.begin();
         LivingEntity t = getTarget();
         if (t != null) { vx = t.getX() - getX(); vz = t.getZ() - getZ(); double l = Math.sqrt(vx * vx + vz * vz); if (l > 1e-4) { vx /= l; vz /= l; } }
         if (a == Attack.SCREECH) playSound(XenomorphMod.SCREECH.get(), 3f, 1.35f * getVoicePitch());
@@ -240,7 +256,7 @@ public class XenoEntity extends Monster {
         int lock = switch (a) { case POUNCE -> 80; case SPIT -> 50; case SCREECH -> 260; case GRAB -> 120; case CHARGE -> 140; case IMPALE -> 120; case SLAM -> 60; case TAIL_SWEEP -> 50;
             case STOMP -> 100; case GRAB_SLAM -> 160; case SHADOW_STRIKE -> 90; case IMPREGNATE -> 220; case DEATH_ROLL -> 140; case LEAP_SLASH -> 70; case SPORE -> 200;
             case LOB -> 60; case VOLLEY -> 80; case VOMIT -> 100; case SUMMON -> 500; case FACE_TOSS -> 120; case WEB -> 140; case HORN_TOSS -> 80; case CREST_RAM -> 70;
-            case FLAIL -> 90; case FIREARM -> 70; case DROP_STRIKE -> 120; case FRENZY -> 120; case BLADE_FLURRY -> 100; case MULTI_STAB -> 80; default -> MutantAttacks.lock(a); };
+            case FLAIL -> 90; case FIREARM -> 70; case DROP_STRIKE -> 120; case FRENZY -> 120; case BLADE_FLURRY -> 100; case MULTI_STAB -> 80; default -> XenoTactics.lock(a) >= 0 ? XenoTactics.lock(a) : MutantAttacks.lock(a); };
         if (lock > 0) lockout.put(a, lock);
         entityData.set(ATTACK, 0);
         cooldown = (int) ((8 + random.nextInt(14)) * (1 - 0.7f * caste.ferocity()) * (0.7f + 0.3f * caste.weight()));
@@ -248,12 +264,32 @@ public class XenoEntity extends Monster {
     public boolean ready(Attack a) { return lockout.getOrDefault(a, 0) <= 0; }
     public double reach() { return 2.6 * Math.max(1, caste.scale * 0.9); }
 
+    // client-side pose state: eased weight per Move, sideways / backward gait, pitch along the flight path, and the last drawn pose for cross-fades
+    public final float[] moveAmt = new float[XenoTactics.Move.values().length], moveAmtO = new float[moveAmt.length];
+    public float gait, gaitO, drift, driftO, pitch, pitchO, wallSide; private float gaitDir = 1;
+    public float[] posed, poseFrom; public Attack posedAttack = Attack.NONE; public float poseSwitch, posedAt;
+    private void easePose() {
+        for (int i = 1; i < moveAmt.length; i++) { moveAmtO[i] = moveAmt[i]; moveAmt[i] += Mth.clamp((move().ordinal() == i ? 1 : 0) - moveAmt[i], -0.16f, i == XenoTactics.Move.AMBUSH.ordinal() ? 0.06f : i >= XenoTactics.Move.DODGE_L.ordinal() ? 0.34f : 0.14f); }
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, h = Math.sqrt(dx * dx + dz * dz); float off = 0; boolean back = false;
+        if (h > 0.02) { off = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f - yBodyRot); if (back = Math.abs(off) > 105) off = Mth.wrapDegrees(off + 180); }
+        gaitDir += Mth.clamp((back ? -1 : 1) - gaitDir, -0.25f, 0.25f); gaitO = gait; gait += walkAnimation.speed() * gaitDir;
+        driftO = drift; drift += (Mth.clamp(off, -70, 70) - drift) * 0.3f;
+        boolean glide = move() == XenoTactics.Move.SWIM || move() == XenoTactics.Move.FLY; pitchO = pitch; pitch += ((glide && h + Math.abs(dy) > 0.03 ? Mth.clamp((float) Mth.atan2(dy, h + 0.05), -1.2f, 1.0f) : 0) - pitch) * 0.2f;
+        if (attack() == Attack.WALL_KICK && attackTick < 4) {                                                                       // which flank the wall is on
+            Vec3 f = fwd(); wallSide = 0;
+            for (int s = -1; s <= 1; s += 2) for (int k = 1; k <= 2; k++) { BlockPos q = BlockPos.containing(getX() + f.z * s * k, getY() + 1.2, getZ() - f.x * s * k); if (!level().getBlockState(q).getCollisionShape(level(), q).isEmpty()) wallSide = s; }
+        }
+    }
     public float landAmt, landAmtO, airVy; boolean wasAir;
     @Override public void tick() {
         super.tick();
         if (attack() != Attack.NONE) attackTick++;
+        if (!level().isClientSide) lay(held != null && held.isAlive() && isAlive() && attackTick > attack().hit && (attack() == Attack.EXECUTE || attack() == Attack.ABDUCT) ? held : null);
         if (level().isClientSide) {
-            climbAmtO = climbAmt; hangAmtO = hangAmt;
+            LivingEntity pin = entityData.get(PINNED) >= 0 && isAlive() && level().getEntity(entityData.get(PINNED)) instanceof LivingEntity v ? v : null;
+            lay(pin instanceof Player ? pin : null);
+            if (pin != null) { float q = 90 - getYRot() + (pin instanceof Player == (attack() == Attack.EXECUTE) ? 180 : 0); if (!(pin instanceof Player)) { pin.setYRot(q); pin.yRotO = q; pin.yHeadRot = pin.yHeadRotO = q; } pin.yBodyRot = pin.yBodyRotO = q; }      // a lying body is drawn head first along 90 - yaw
+            climbAmtO = climbAmt; hangAmtO = hangAmt; easePose();
             climbAmt += Mth.clamp((isClimbing() ? 1f : 0f) - climbAmt, -0.1f, 0.1f);
             hangAmt += Mth.clamp((isHanging() ? 1f : 0f) - hangAmt, -0.08f, 0.08f);
             bipedAmtO = bipedAmt;
@@ -305,7 +341,10 @@ public class XenoEntity extends Monster {
         if (getTarget() != null && friendly(getTarget())) setTarget(null);
         {
             if (getTarget() != null) climbGrace = 40; else if (climbGrace > 0) climbGrace--;     // brief target loss mid-wall must not drop us
-            boolean cl = !isHanging() && horizontalCollision && caste.weight() < 1.5f && climbGrace > 0;
+            var way = getNavigation().getPath(); boolean road = way != null && way.canReach() && !way.isDone();                           // brushing a wall on the way through a door is no reason to climb it
+            if (climbOff > 0) climbOff--; climbStall = isClimbing() && getDeltaMovement().y > 0 && getY() - yo < 0.01 ? climbStall + 1 : 0;
+            if (climbStall > 15) climbOff = 60;                                                                                          // bumped against a ceiling: let go for three seconds instead of clinging there for good
+            boolean cl = !isHanging() && horizontalCollision && !road && climbOff == 0 && caste.weight() < 1.5f && climbGrace > 0 && attack() != Attack.WALL_KICK && (move() == XenoTactics.Move.NONE || move() == XenoTactics.Move.SWIM);
             if (cl != isClimbing()) entityData.set(CLIMB, cl);
         }
         if (isHanging() && attack() == Attack.NONE) tickHang();
@@ -313,6 +352,7 @@ public class XenoEntity extends Monster {
             hangTimer = 120 + random.nextInt(240);
             if (random.nextInt(3) == 0 && level().getMaxLocalRawBrightness(blockPosition()) < 8) tryHang();
         }
+        if (!isNoAi()) tac.tick();
         if (caste.attacks.contains(Attack.LAY) && getTarget() != null && --cmdT <= 0 && level() instanceof ServerLevel qs) {         // queen's orders: screech to send the brood at her prey, or rally it to her side when hurt
             cmdT = 160;
             boolean hurt = getHealth() < getMaxHealth() * 0.45f;
@@ -366,8 +406,10 @@ public class XenoEntity extends Monster {
         }
         Attack a = attack();
         if (a != Attack.NONE) {
+            if (held != null && a != Attack.IMPALE && tac.brokeFree(held)) { releaseHeld(false); endAttack(); cooldown = 30; addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2)); playSound(XenomorphMod.HURT.get(), 1.2f, getVoicePitch()); return; }
             runAttack(a);
-            if (attackTick >= a.duration) endAttack();
+            if (attackTick >= a.duration) { endAttack(); tac.finish(a); }
+            else if (attack() == a) { Attack next = tac.follow(a); if (next != null) { endAttack(); startAttack(next); } }
         } else if (caste.attacks.contains(Attack.LAY) && getTarget() == null && --layTimer <= 0 && getNavigation().isDone()) {
             layTimer = 900 + random.nextInt(600);
             if (level().getEntitiesOfClass(XenoEggEntity.class, getBoundingBox().inflate(16)).size() < 5) startAttack(Attack.LAY);
@@ -375,15 +417,16 @@ public class XenoEntity extends Monster {
     }
 
     private void updateStance() {
-        if (isHanging()) return;
+        if (isHanging() || move() == XenoTactics.Move.AMBUSH) return;
+        if (tac.flat()) { if (isBiped()) { entityData.set(BIPED, false); stanceTimer = 10; } return; }
         if (caste.stance != 1) { if (isBiped() != (caste.stance == 2)) entityData.set(BIPED, caste.stance == 2); return; }
         if (stanceTimer > 0) { stanceTimer--; return; }
         LivingEntity t = getTarget();
         boolean wantBiped;
-        if (attack() != Attack.NONE) wantBiped = switch (attack()) { case POUNCE, CHARGE, SHADOW_STRIKE, LEAP_SLASH, HORN_TOSS -> false; default -> true; };
+        if (attack() != Attack.NONE) wantBiped = switch (attack()) { case POUNCE, CHARGE, SHADOW_STRIKE, LEAP_SLASH, HORN_TOSS, EXECUTE, DRAG_UNDER, ABDUCT, WALL_KICK -> false; default -> true; };
         else if (t == null) wantBiped = getDeltaMovement().horizontalDistanceSqr() < 0.004;
         else wantBiped = distanceToSqr(t) < 36;
-        if (wantBiped != isBiped()) { entityData.set(BIPED, wantBiped); stanceTimer = 24; }
+        if (wantBiped != isBiped() && (!wantBiped || tac.room(true))) { entityData.set(BIPED, wantBiped); stanceTimer = 24; }
     }
 
     // ---------- attack effects ----------
@@ -397,7 +440,7 @@ public class XenoEntity extends Monster {
         BlockPos b = v.blockPosition();
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 1; dy++) {
             BlockPos q = b.offset(dx, dy, dz);
-            if ((dx != 0 || dz != 0) && level().getBlockState(q).isAir() && level().getBlockState(q.below()).isSolid() == (dy == 0)) level().setBlock(q, XenomorphMod.RESIN.get().defaultBlockState(), 3);
+            if ((dx != 0 || dz != 0) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).isAir() && level().getBlockState(q.below()).isSolid() == (dy == 0)) level().setBlock(q, XenomorphMod.RESIN.get().defaultBlockState(), 3);
         }
         playSound(XenomorphMod.SKITTER.get(), 1f, 0.7f);
         setTarget(null);
@@ -424,9 +467,10 @@ public class XenoEntity extends Monster {
         if (t == null || !t.isAlive() || friendly(t)) return false;
         if (distanceTo(t) > reach + t.getBbWidth() * 0.5) return false;
         if (caste == Caste.KING && t instanceof XenoEntity q && q.caste.attacks.contains(Attack.LAY)) mult *= 1.6f;   // built to kill queens
-        mult *= terrainMult(this, t);
+        mult *= terrainMult(this, t) * tac.edge();
         boolean ok = t.hurt(damageSources().mobAttack(this), caste.dmg * (float) XenoConfig.dmg() * mult);
         if (ok && !t.isAlive() && ++kills % 3 == 0 && veteran() < 3) { entityData.set(VET, veteran() + 1); if (level() instanceof ServerLevel vs) vs.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 4, 0.3, 0.2, 0.3, 0); }   // a hardened veteran
+        tac.struck(ok, t);
         float wt = caste.weight();
         if (ok && t instanceof net.minecraft.world.entity.npc.AbstractVillager v && !caste.red() && faction(this) != 8 && v.getHealth() < v.getMaxHealth() * 0.35f
                 && !v.hasEffect(XenomorphMod.EMBRYO.get()) && !v.hasEffect(XenomorphMod.RED_EMBRYO.get())) cocoon(v);   // captured, not killed: the hive needs hosts
@@ -459,8 +503,8 @@ public class XenoEntity extends Monster {
 
     private void runAttack(Attack a) {
         int t = attackTick;
-        if (a != Attack.CHARGE && a != Attack.LAY) getNavigation().stop();
-        boolean locked = (a == Attack.POUNCE && t >= a.hit) || (a == Attack.CHARGE && t > a.hit) || (a == Attack.LEAP_SLASH && t >= 8) || (a == Attack.HORN_TOSS && t > 6);
+        if (a != Attack.CHARGE && a != Attack.LAY && a != Attack.ABDUCT) getNavigation().stop();
+        boolean locked = (a == Attack.POUNCE && t >= a.hit) || (a == Attack.CHARGE && t > a.hit) || (a == Attack.LEAP_SLASH && t >= 8) || ((a == Attack.ABDUCT || a == Attack.EXECUTE) && t > a.hit) || (a == Attack.DIVE) || (a == Attack.WALL_KICK && t >= a.hit) || (a == Attack.ACID_GASH && tac.breach != null) || (a == Attack.HORN_TOSS && t > 6);
         if (!locked) faceTarget(a == Attack.TAIL_SWEEP && t > a.hit ? 0f : 0.45f);
         LivingEntity target = tgt();
         double r = reach();
@@ -476,7 +520,7 @@ public class XenoEntity extends Monster {
             case TAIL_SWEEP -> {
                 if (t >= a.hit - 1 && t <= a.hit + 5 && t % 2 == 0) {
                     double rad = 3.6 * Math.max(1, caste.scale * 0.85);
-            for (LivingEntity e : around(rad)) if (!sweptAlready(e)) { strike(e, 0.9f, rad, 1.3); e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0)); markSwept(e); }
+            for (LivingEntity e : around(rad)) if (!sweptAlready(e)) { if (strike(e, 0.9f, rad, 0.9)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 18, 5)); markSwept(e); }
                 }
                 if (t == a.hit) playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, 0.5f);
             }
@@ -697,7 +741,7 @@ public class XenoEntity extends Monster {
                     playSound(SoundEvents.ANVIL_LAND, 1f, 0.6f);
                 }
             }
-            default -> MutantAttacks.run(this, a, t, target, r);
+            default -> { if (!tac.run(a, t, target)) MutantAttacks.run(this, a, t, target, r); }
         }
     }
     private Caste[] brood() {
@@ -728,7 +772,30 @@ public class XenoEntity extends Monster {
         double dx = t.getX() - e.x, dy = t.getEyeY() - e.y - 0.1, dz = t.getZ() - e.z, h = Math.sqrt(dx * dx + dz * dz);
         s.shoot(dx, dy + h * (splash ? 0.22 : 0.05), dz, speed, inacc); level().addFreshEntity(s);
     }
-    private boolean seize(LivingEntity target, Attack a, double extra) {
+    private LivingEntity lain;
+    /** Lays a victim on its back (null lets it up). Runs on both sides: a player's own client has to know, or it would stand its view up again. */
+    private void lay(LivingEntity v) {
+        if (lain == v) return;
+        if (lain != null) { if (lain instanceof Player p) p.setForcedPose(null); lain.setPose(Pose.STANDING); }
+        lain = v;
+        if (v != null) { if (v instanceof Player p) p.setForcedPose(Pose.SLEEPING); v.setPose(Pose.SLEEPING); }
+        if (!level().isClientSide) entityData.set(PINNED, v == null ? -1 : v.getId());
+    }
+    @Override public void onClientRemoval() { lay(null); super.onClientRemoval(); }
+    public LivingEntity holding() { return held; }
+    void take(LivingEntity e) { held = e; }
+    void drop() { releaseHeld(false); }
+    /** Resin cell around a captive: villagers get an embryo as well, players only get stuck. */
+    void wallIn(LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.npc.AbstractVillager v) { cocoon(v); return; }
+        BlockPos b = e.blockPosition();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 2; dy++) {
+            BlockPos q = b.offset(dx, dy, dz);
+            if ((dx != 0 || dz != 0 || dy == 2) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).canBeReplaced()) level().setBlock(q, XenomorphMod.RESIN.get().defaultBlockState(), 3);
+        }
+        e.teleportTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5); e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0)); playSound(XenomorphMod.SKITTER.get(), 1.2f, 0.7f);
+    }
+    boolean seize(LivingEntity target, Attack a, double extra) {
         if (attackTick == a.hit && held == null && target != null && !friendly(target) && distanceTo(target) <= reach() + extra) {
             held = target; held.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 5)); playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.5f);
         }
@@ -820,13 +887,13 @@ public class XenoEntity extends Monster {
         if (t == a.duration - 4) releaseHeld(true);
     }
     /** Damages the held victim. Returns false if `held` was cleared meanwhile (e.g. thorns/reflect killed us and die() released it). */
-    private boolean hurtHeld(float amount) {
+    boolean hurtHeld(float amount) {
         LivingEntity h = held;
         if (h == null) return false;
         h.hurt(damageSources().mobAttack(this), amount);
         return held != null && isAlive();
     }
-    private void hold(Vec3 p) {
+    void hold(Vec3 p) {
         if (held == null) return;
         held.fallDistance = 0;
         held.setDeltaMovement(Vec3.ZERO);
@@ -838,11 +905,13 @@ public class XenoEntity extends Monster {
             Vec3 f = fwd();
             held.setDeltaMovement(f.x * 1.3, 0.5, f.z * 1.3); held.hurtMarked = true;
         }
-        held = null; impaled = false; sweptIds.clear();
+        held = null; impaled = false; sweptIds.clear(); if (!level().isClientSide) lay(null);
     }
 
     // ---------- acid blood ----------
+    private float blow;
     @Override public boolean hurt(DamageSource src, float amount) {
+        if (!level().isClientSide && !isInvulnerableTo(src) && isAlive()) { amount = tac.absorb(src, amount); if (amount < 0) return false; blow = amount; }
         if (caste == Caste.SHULKER_XENO && shellTicks > 0) { amount *= 0.1f; playSound(SoundEvents.SHULKER_HURT_CLOSED, 1f, 1f); }               // shell shut: almost nothing gets through
         if (caste == Caste.BLAZE_XENO && shieldHp > 0 && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {   // orbiting blaze shields soak damage first, one layer at a time
             float before = shieldHp; shieldHp -= amount; shieldIdle = 0; playSound(SoundEvents.GLASS_BREAK, 0.8f, 1.5f);
@@ -879,7 +948,7 @@ public class XenoEntity extends Monster {
         if (r && !level().isClientSide && src.getEntity() instanceof LivingEntity att && !friendly(att) && distanceTo(att) < 3.5 && random.nextFloat() < 0.6f) acidBurn(att, caste.red() && faction(att) == 1 ? 6 : 1 + random.nextInt(2));
         return r;
     }
-    private void acidBurn(LivingEntity e, float dmg) {
+    void acidBurn(LivingEntity e, float dmg) {
         if (e instanceof XenoEntity x && x.caste.kSeries()) return;                       // K-series: acid immunity
         int suit = XenoArmor.pieces(e);                                                   // acid-neutralizing suit: 25% per piece, full set immune
         if (suit >= 4) return;
@@ -896,7 +965,7 @@ public class XenoEntity extends Monster {
     /** Corpses dissolve in their own acid instead of lying there for a second. */
     @Override public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer p) { super.startSeenByPlayer(p); if (boss != null) boss.addPlayer(p); }
     @Override public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer p) { super.stopSeenByPlayer(p); if (boss != null) boss.removePlayer(p); }
-    @Override public void remove(RemovalReason r) { if (boss != null) { stopMusic(); boss.removeAllPlayers(); } super.remove(r); }
+    @Override public void remove(RemovalReason r) { lay(null); if (boss != null) { stopMusic(); boss.removeAllPlayers(); } super.remove(r); }
 
     @Override protected void tickDeath() {
         if (level() instanceof ServerLevel sl) {
@@ -924,6 +993,7 @@ public class XenoEntity extends Monster {
     }
 
     @Override public void die(DamageSource src) {
+        if (!level().isClientSide && tac.lastStand(src, blow)) return;
         super.die(src);
         releaseHeld(false);
         if (!level().isClientSide) {
@@ -949,6 +1019,6 @@ public class XenoEntity extends Monster {
         return e != MobEffects.POISON && e != MobEffects.WITHER && e != MobEffects.CONFUSION && e != MobEffects.HUNGER && super.canBeAffected(i);
     }
 
-    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); if (owner != null) tag.putUUID("Owner", owner); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); tag.putIntArray("Wounds", tac.hits); if (move() == XenoTactics.Move.MAIMED) tag.putBoolean("Maimed", true); if (owner != null) tag.putUUID("Owner", owner); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); if (tag.getIntArray("Wounds").length == 4) tac.hits = tag.getIntArray("Wounds"); if (caste.flyer()) setNoGravity(false); if (tag.getBoolean("Maimed")) tac.maimed(); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
 }

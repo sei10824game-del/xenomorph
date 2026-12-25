@@ -13,7 +13,8 @@ public final class XenoConfig {
     public static double hiveFreq() { return switch (PRESET.get().toLowerCase()) { case "easy" -> 0.5; case "nightmare" -> 2.0; default -> 1.0; }; }
     public static final ForgeConfigSpec.BooleanValue ACID_DAMAGES_ARMOR, ENABLE_CEILING_AMBUSH;
     public static final ForgeConfigSpec.DoubleValue DAMAGE_MULTIPLIER;
-    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, LABS, ACID_MELT;
+    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, LABS, ACID_MELT, ABDUCTION, ACID_BREACH;
+    public static final ForgeConfigSpec.DoubleValue LAST_STAND;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -27,6 +28,9 @@ public final class XenoConfig {
         HIVE_RAIDS = b.comment("Guarded hives periodically send a raiding party at bosses and rival queens first, otherwise the nearest settlement or creature (villagers, golems, survival players, other mods mobs) 30-160 blocks away.").define("hiveRaids", true);
         LABS = b.comment("Rare ruined surface laboratories (Derelict Laboratory) with Mutagen and brewing supplies.").define("labs", true);
         ACID_MELT = b.comment("The Godzilla-morph's acid beam dissolves blocks where it lands (also needs the mobGriefing game rule).").define("acidMelt", true);
+        ABDUCTION = b.comment("Xenos drag badly wounded players and villagers to a hive within 64 blocks and wall them in with resin. Fight back, tap sneak or have a friend hurt the captor to get free.").define("abduction", true);
+        ACID_BREACH = b.comment("Xenos shut out by a wall or door may wound themselves and let their acid eat a hole through it (also needs the mobGriefing game rule; never touches containers).").define("acidBreach", true);
+        LAST_STAND = b.comment("Chance that a slain xeno (max 160 hp) loses its legs instead and drags itself on for a few seconds. 0 = never.").defineInRange("lastStandChance", 0.2, 0.0, 1.0);
         SPEC = b.build();
     }
     private XenoConfig() {}

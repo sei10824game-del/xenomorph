@@ -42,7 +42,7 @@ public class XenomorphMod {
             }
         }
     });
-    static final RegistryObject<Item> RIFLE = ITEMS.register("pulse_rifle", XenoWeapons.PulseRifle::new), FLAMER = ITEMS.register("flamethrower", XenoWeapons.Flamethrower::new),
+    public static final RegistryObject<Item> RIFLE = ITEMS.register("pulse_rifle", XenoWeapons.PulseRifle::new), FLAMER = ITEMS.register("flamethrower", XenoWeapons.Flamethrower::new),
             GLAND = ITEMS.register("acid_gland", () -> new Item(new Item.Properties())),
             SPEAR = ITEMS.register("acid_spear", XenoWeapons.AcidSpear::new), PEDIA = ITEMS.register("xenopedia", Xenopedia::new), MUTAGEN = ITEMS.register("mutagen", Mutagen::new), MINION = ITEMS.register("minion_egg", MinionEgg::new), HAMMER = ITEMS.register("hulk_hammer", MutantGear.HulkHammer::new), CLAW = ITEMS.register("void_claw", MutantGear.VoidClaw::new), SKIN_ = ITEMS.register("shed_skin", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SKIN = SKIN_;

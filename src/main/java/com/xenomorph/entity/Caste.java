@@ -210,6 +210,17 @@ public enum Caste {
             case BONE_XENO, NECROMORPH_XENO, HUSK_XENO, HOG_XENO -> 0.18f; case BLAZE_XENO, SCORCHED, WITHER_XENO, JUNGLE_XENO, WINTERBEAST -> 0.28f; case FROST_XENO, FROZEN_XENO, TERMINATOR_XENO, XENOBORG -> 0.95f;
             case CROCODILE_XENO, SNAKE_XENO, SAURIAN_XENO, LIONWORM_XENO, GODZILLAMORPH, SHULKER_XENO -> 0.45f; default -> glossy() ? 0.8f : 0.4f; };
     }
+    /** How it hunts: hit and run, lie in wait, advance behind the crest, circle as a pack, or simply crush. */
+    public enum Style { SKIRMISHER, LURKER, BULWARK, PACK, BRUTE }
+    public Style style() {
+        if (aquatic() || mutant() || hp >= 250) return Style.BRUTE;
+        if (scale >= 1.25f && !attacks.contains(Attack.LAY) && (crest == 2 || crest == 3)) return Style.BULWARK;
+        if (stance == 0 && scale <= 1.3f || speed >= 0.46f) return Style.SKIRMISHER;
+        if (crest != 1 && (attacks.contains(Attack.DROP_STRIKE) || attacks.contains(Attack.SHADOW_STRIKE))) return Style.LURKER;
+        return scale < 1.6f ? Style.PACK : Style.BRUTE;
+    }
+    /** Winged queens take to the air. */
+    public boolean flyer() { return this == FLYING_QUEEN || this == VAMPIRIC_QUEEN; }
     /** Heat-resistant mesoskeleton (Berserker, Warden, Ravager); everything else burns. */
     public boolean fireproof() { return this == GODZILLAMORPH || this == BLAZE_XENO || this == WITHER_XENO || this == BERSERKER || this == WARDEN || this == RAVAGER || this == TRUE_KING || this == SCORCHED || this == TITAN; }
 }

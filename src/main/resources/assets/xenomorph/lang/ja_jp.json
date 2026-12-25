@@ -350,5 +350,6 @@
  "entity.xenomorph.phantom_xeno": "ファントム・ゼノモーフ",
  "item.xenomorph.phantom_xeno_spawn_egg": "ファントム・ゼノモーフ スポーンエッグ",
  "entity.xenomorph.godzillamorph": "ゴジラモーフ",
- "item.xenomorph.godzillamorph_spawn_egg": "ゴジラモーフ スポーンエッグ"
+ "item.xenomorph.godzillamorph_spawn_egg": "ゴジラモーフ スポーンエッグ",
+ "xenomorph.struggle": "スニーク連打で振りほどけ！  %s"
 }

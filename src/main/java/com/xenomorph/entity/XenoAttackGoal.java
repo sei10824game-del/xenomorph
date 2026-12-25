@@ -26,7 +26,7 @@ public class XenoAttackGoal extends Goal {
         x.getLookControl().setLookAt(t, 30, 30);
         // stalking: a patient hunter freezes in place while the prey stares straight at it, creeping on once the gaze breaks (or after 2 s)
         if (stalkT > 0) stalkT--;
-        if (d > 7 && d < 26 && x.caste.ferocity() < 0.5f && !x.isClimbing() && x.getHealth() >= x.getMaxHealth() * 0.7f && stalkCool <= 0) {
+        if (d > 7 && d < 26 && x.caste.ferocity() < 0.5f && !x.isClimbing() && x.tac.free() && x.getHealth() >= x.getMaxHealth() * 0.7f && stalkCool <= 0) {
             net.minecraft.world.phys.Vec3 look = t.getLookAngle(), to = x.getEyePosition().subtract(t.getEyePosition()).normalize();
             if (look.dot(to) > 0.92) {
                 if (stalkT == 0) stalkT = 40;
@@ -35,7 +35,9 @@ public class XenoAttackGoal extends Goal {
             }
         }
         if (stalkCool > 0) stalkCool--;
-        if (x.isClimbing()) {                                  // on a wall: keep pressing toward the prey, don't let path recalcs pull it back down
+        boolean led = x.tac.steer(t, d);
+        if (led) { if (!x.tac.mayStrike()) return; }
+        else if (x.isClimbing()) {                                  // on a wall: keep pressing toward the prey, don't let path recalcs pull it back down
             x.getNavigation().stop(); x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.3);
         } else if (--repath <= 0) {
             repath = 4 + x.getRandom().nextInt(4);
@@ -49,8 +51,8 @@ public class XenoAttackGoal extends Goal {
             if (!x.getNavigation().moveTo(t, sp) || x.getNavigation().isDone() && d > x.reach())
                 x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), sp);
         }
-        if (++stuck >= 20) {                                  // watchdog: barely moved for a second while chasing
-            stuck = 0;
+        if (!led && ++stuck >= 10) {                         // watchdog: barely moved for a second while chasing (goals tick every other tick)
+            stuck = 0; x.tac.sealedOut(t, d); if (x.attack() != Attack.NONE) return;
             if (x.position().distanceToSqr(lastPos) < 0.25 && d > 3) { x.getJumpControl().jump(); x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.3); x.getNavigation().stop(); repath = 0; }
             lastPos = x.position();
         }
@@ -58,7 +60,7 @@ public class XenoAttackGoal extends Goal {
         double sc = Math.max(1, x.caste.scale * 0.9);
         List<Attack> pool = new ArrayList<>();
         for (Attack a : x.caste.attacks) {
-            if (!x.ready(a)) continue;
+            if (!x.ready(a) || !x.tac.allows(a)) continue;
             double max = a.max < 8 ? a.max * sc : a.max;
             if (d < a.min || d > max) continue;
             int w = switch (a) { case CLAW_L, CLAW_R -> 4; case DOUBLE_CLAW -> 3; case BITE -> d < 2.4 * sc ? 2 : 0;
@@ -68,6 +70,7 @@ public class XenoAttackGoal extends Goal {
             if (x.getY() >= t.getY() + 3 && (a == Attack.POUNCE || a == Attack.LEAP_SLASH || a == Attack.DROP_STRIKE)) w += 8;   // high ground: drop onto the prey
             for (int i = 0; i < w; i++) pool.add(a);
         }
+        x.tac.extras(t, d, pool);
         if (!pool.isEmpty()) x.startAttack(pool.get(x.getRandom().nextInt(pool.size())));
     }
 }

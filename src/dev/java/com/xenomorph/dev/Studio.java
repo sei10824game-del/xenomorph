@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 
 /**
  * Dev-only film studio (never in the jar): boots a flat world and obeys run/studio/cmd.txt, one order per line:
- *   /command | wait N | shot name | seq name frames everyTicks | attack NAME | act hurt|jump v|spin deg|walk speed|climb|hang|hive x z y|clear|die | reload | quit
+ *   /command | wait N | shot name | seq name frames everyTicks | attack NAME | act hurt|jump v|spin deg|walk speed|climb|hang|move NAME|target|hive x z y|clear|die | reload | quit
  * Pictures land in run/studio/. "done" is written to run/studio/done once the queue is empty.
  */
 @Mod.EventBusSubscriber(modid = "xenomorph", value = Dist.CLIENT)
@@ -77,6 +77,7 @@ public final class Studio {
                 case "attack" -> each(x -> x.startAttack(Attack.valueOf(a[1])));
                 case "act" -> act(a);
                 case "info" -> { for (var x : mc.level.entitiesForRendering()) if (x instanceof XenoEntity z) System.out.println("INFO " + z.caste + " pos=" + z.position() + " light=" + Integer.toHexString(mc.getEntityRenderDispatcher().getPackedLightCoords(z, 0)) + " sky=" + mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, z.blockPosition()) + " up=" + mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, z.blockPosition().above(3)) + " invis=" + z.isInvisible() + " hurt=" + z.hurtTime + " fps=" + mc.getFps()); }
+                case "bodies" -> { for (var x : mc.level.entitiesForRendering()) if (x instanceof LivingEntity z) System.out.println("BODY " + z.getType() + " y=" + z.getYRot() + " body=" + z.yBodyRot + " head=" + z.yHeadRot + " pose=" + z.getPose() + " at=" + z.position()); }
                 case "reload" -> mc.reloadResourcePacks();
                 case "quit" -> mc.stop();
                 default -> System.err.println("studio: unknown order " + l);
@@ -99,6 +100,8 @@ public final class Studio {
             case "walk" -> walk = Double.parseDouble(a[2]);
             case "clear" -> { spin = 0; walk = 0; climb = hang = false; var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var gone = new java.util.ArrayList<net.minecraft.world.entity.Entity>(); s.overworld().getAllEntities().forEach(x -> { if (!(x instanceof net.minecraft.world.entity.player.Player)) gone.add(x); }); gone.forEach(net.minecraft.world.entity.Entity::discard); }); }
             case "hive" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> com.xenomorph.Hive.build(s.overworld(), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]))); }
+            case "move" -> each(x -> x.tac.set(com.xenomorph.entity.XenoTactics.Move.valueOf(a[2])));
+            case "target" -> each(x -> x.setTarget(x.level().getNearestEntity(x.level().getEntitiesOfClass(LivingEntity.class, x.getBoundingBox().inflate(40), o -> !XenoEntity.isXeno(o) && !(o instanceof net.minecraft.world.entity.player.Player)), net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), x, x.getX(), x.getY(), x.getZ())));
             case "die" -> each(LivingEntity::kill);
             default -> { }
         }

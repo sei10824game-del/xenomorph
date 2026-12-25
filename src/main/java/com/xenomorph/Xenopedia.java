@@ -25,6 +25,7 @@ public class Xenopedia extends Item {
             String atk = c.attacks.stream().filter(a -> a != Attack.NONE).map(a -> a.name().toLowerCase().replace('_', ' ')).collect(Collectors.joining(", "));
             p.displayClientMessage(Component.literal("== ").append(x.getDisplayName()).append(" ==").withStyle(net.minecraft.ChatFormatting.GREEN), false);
             p.displayClientMessage(Component.literal(String.format("HP %.0f | dmg %.0f | speed %.2f | scale %.1f | weight %.1f | temper %.2f | %s | %s", c.hp, c.dmg, c.speed, c.scale, c.weight(), c.ferocity(), stance, FACTIONS[Math.min(XenoEntity.faction(x), 12)])), false);
+            p.displayClientMessage(Component.literal("Hunts as: " + c.style().name().toLowerCase() + (c.flyer() ? ", airborne" : "")), false);
             p.displayClientMessage(Component.literal("Attacks: " + atk), false);
             var pd = p.getPersistentData(); var seen = pd.getList("XenoSeen", net.minecraft.nbt.Tag.TAG_STRING);       // discovery log: every caste scanned once is recorded
             boolean fresh = true; for (int i = 0; i < seen.size(); i++) if (seen.getString(i).equals(c.id)) fresh = false;
