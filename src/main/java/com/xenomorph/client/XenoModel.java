@@ -58,6 +58,9 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (chest.hasChild("wingL")) wings = new ModelPart[]{chest.getChild("wingL"), chest.getChild("wingR")};
         all = r.getAllParts().filter(q -> wings == null || q != wings[0] && q != wings[1]).toArray(ModelPart[]::new);      // wings pose themselves near gimbal lock: never cross-faded as angles
         if (chest.hasChild("cape")) cape = chest.getChild("cape");
+        organ = new java.util.HashMap<>(); for (ModelPart at : new ModelPart[]{chest, hips}) for (String n : new String[]{"hug", "plate", "leg", "twin"}) { var l = new java.util.ArrayList<ModelPart>(); while (at.hasChild(n + l.size())) l.add(at.getChild(n + l.size())); if (!l.isEmpty()) organ.put(n, l.toArray(ModelPart[]::new)); }
+        if (chest.hasChild("frame")) frame = chest.getChild("frame");
+        if (chest.hasChild("cannon")) cannon = chest.getChild("cannon");
         tail0 = hips.getChild("tail0");
         ModelPart p = tail0;
         for (int i = 0; i < TAIL; i++) { tail[i] = i == 0 ? tail0 : p.getChild("tail" + i); p = tail[i]; }
@@ -83,7 +86,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
     static final class Sp {
         float domeL = 15, domeH = 3.6f, domeW = 4.0f, headW = 1, torso = 1, limb = 1, tailT = 1, clawL = 1, fan = 12, armK = 1, legK = 1, neckK = 1, upright = 0;
         int style, tailSegs = 8, tailEnd, ribs = 3, spines, plates, horns, tubeLen = 14;
-        boolean singleNail, glowHead, rider, wings, fan2, bare, cheek, mand, carapace, sac, belly, knee, blade, elbow, dreads, brow;
+        boolean legless, armless, snout, singleNail, glowHead, rider, wings, fan2, bare, cheek, mand, carapace, sac, belly, knee, blade, elbow, dreads, brow;
     }
     // style: 0 smooth dome, 1 ridged, 2 crowned fan, 3 frill+horns, 4 bulb (pathogen/neomorph), 5 spiked crest
     // tailEnd: 0 blade, 1 spear, 2 club, 3 twin-blade, 4 bare tip
@@ -104,30 +107,30 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case JUNGLE_XENO -> { p.style = 2; p.fan = 11; p.domeL = 12; p.domeW = 4.4f; p.torso = 1.25f; p.limb = 1.2f; p.armK = 1.4f; p.dreads = true; p.mand = true; p.spines = 6; p.ribs = 4; p.tailEnd = 3; p.tailSegs = 10; p.clawL = 1.5f; p.elbow = true; p.horns = 3; }   // Mutant Jungle Zombie: vine-draped
             case CHIMERA_QUEEN -> { p.style = 3; p.horns = 7; p.fan = 15; p.domeL = 17; p.domeH = 5.6f; p.domeW = 5.4f; p.torso = 1.35f; p.limb = 1.2f; p.armK = 1.3f; p.plates = 2; p.carapace = true; p.spines = 12; p.ribs = 6; p.elbow = true; p.knee = true; p.dreads = true; p.mand = true; p.cheek = true; p.sac = true; p.tailEnd = 3; p.tailT = 1.15f; p.clawL = 1.5f; }   // every mutant trait on one queen
             case GORILLA_XENO -> { p.style = 5; p.torso = 1.45f; p.limb = 1.3f; p.armK = 1.55f; p.legK = 0.8f; p.neckK = 0.5f; p.plates = 1; p.spines = 4; p.ribs = 3; p.domeL = 8; p.domeW = 6f; p.domeH = 5.4f; p.tailEnd = 0; p.tailSegs = 3; }
-            case RHINO_XENO -> { p.style = 3; p.horns = 1; p.carapace = true; p.plates = 2; p.torso = 1.4f; p.limb = 1.3f; p.domeL = 7; p.domeW = 6.4f; p.domeH = 5.8f; p.spines = 3; p.tubeLen = 0; p.tailEnd = 1; }
-            case CROCODILE_XENO -> { p.domeL = 11; p.domeW = 5f; p.domeH = 2.8f; p.mand = true; p.cheek = true; p.limb = 0.75f; p.torso = 1.1f; p.tailSegs = 9; p.tailT = 1.35f; p.spines = 9; p.ribs = 1; p.tubeLen = 0; }
+            case RHINO_XENO -> { p.style = 3; p.horns = 0; p.carapace = true; p.plates = 2; p.torso = 1.4f; p.limb = 1.3f; p.domeL = 7; p.domeW = 6.4f; p.domeH = 5.8f; p.spines = 3; p.tubeLen = 0; p.tailEnd = 1; }
+            case CROCODILE_XENO -> { p.snout = true; p.domeL = 9; p.domeW = 5f; p.domeH = 2.8f; p.mand = true; p.cheek = true; p.limb = 0.75f; p.torso = 1.1f; p.tailSegs = 9; p.tailT = 1.35f; p.spines = 9; p.ribs = 1; p.tubeLen = 0; }
             case SCORPION_XENO -> { p.tailEnd = 1; p.tailT = 1.3f; p.tailSegs = 7; p.limb = 0.85f; p.clawL = 1.6f; p.armK = 1.4f; p.spines = 5; p.carapace = true; p.plates = 1; p.tubeLen = 0; }
-            case SNAKE_XENO -> { p.limb = 0.5f; p.torso = 0.75f; p.tailSegs = 12; p.tailT = 0.9f; p.domeL = 11; p.domeW = 3.2f; p.mand = true; p.ribs = 0; p.spines = 2; p.tubeLen = 0; p.clawL = 0.6f; }
+            case SNAKE_XENO -> { p.legless = true; p.armless = true; p.limb = 0.5f; p.torso = 0.75f; p.tailSegs = 12; p.tailT = 0.9f; p.domeL = 11; p.domeW = 3.2f; p.mand = true; p.ribs = 0; p.spines = 2; p.tubeLen = 0; p.clawL = 0.6f; }
             case MANTIS_XENO -> { p.blade = true; p.elbow = true; p.limb = 0.8f; p.armK = 1.5f; p.clawL = 1.8f; p.neckK = 1.45f; p.upright = 0.15f; p.ribs = 5; p.spines = 2; }
-            case SAURIAN_XENO -> { p.domeL = 12; p.mand = true; p.cheek = true; p.limb = 1.0f; p.torso = 0.95f; p.tailSegs = 9; p.tailEnd = 2; p.spines = 6; p.upright = 0.1f; }
+            case SAURIAN_XENO -> { p.snout = true; p.domeL = 10; p.cheek = true; p.limb = 1.0f; p.torso = 0.95f; p.tailSegs = 9; p.tailEnd = 2; p.spines = 6; p.upright = 0.1f; }
             case LIONWORM_XENO -> { p.torso = 1.0f; p.limb = 0.8f; p.tailSegs = 12; p.tailT = 1.5f; p.domeL = 9; p.mand = true; p.cheek = true; p.spines = 8; p.ribs = 2; p.tubeLen = 0; p.dreads = true; }
             case JOCKEY_XENO -> { p.limb = 0.75f; p.torso = 0.8f; p.clawL = 1.5f; p.armK = 1.3f; p.rider = true; p.tubeLen = 0; p.spines = 3; }
-            case DOLPHIN_XENO -> { p.limb = 0.6f; p.torso = 1.0f; p.domeL = 13; p.domeW = 3.4f; p.mand = true; p.tailSegs = 7; p.tailEnd = 1; p.tubeLen = 0; p.spines = 3; }
-            case SHARK_XENO -> { p.limb = 0.55f; p.torso = 1.2f; p.domeL = 11; p.domeW = 4.8f; p.mand = true; p.cheek = true; p.tailSegs = 7; p.tailEnd = 2; p.tubeLen = 0; p.spines = 6; }
-            case BELUGA_XENO -> { p.limb = 0.6f; p.torso = 1.25f; p.domeL = 9; p.domeW = 5.4f; p.domeH = 5.5f; p.tailSegs = 6; p.tubeLen = 0; p.spines = 2; }
-            case SWIMMER_XENO -> { p.limb = 0.55f; p.torso = 0.85f; p.tailSegs = 8; p.tailT = 1.1f; p.domeL = 12; p.tubeLen = 0; p.spines = 4; p.ribs = 2; }
-            case GIANT_BURSTER -> { p.limb = 0.8f; p.torso = 1.3f; p.domeL = 7; p.tubeLen = 0; p.ribs = 1; p.spines = 2; p.bare = true; p.tailSegs = 5; }
+            case DOLPHIN_XENO -> { p.snout = true; p.limb = 0.6f; p.torso = 1.0f; p.domeL = 10; p.domeW = 3.8f; p.tailSegs = 7; p.tailEnd = 5; p.tubeLen = 0; p.spines = 3; }
+            case SHARK_XENO -> { p.snout = true; p.limb = 0.55f; p.torso = 1.2f; p.domeL = 10; p.domeW = 4.8f; p.cheek = true; p.tailSegs = 7; p.tailEnd = 5; p.tubeLen = 0; p.spines = 6; }
+            case BELUGA_XENO -> { p.limb = 0.6f; p.torso = 1.25f; p.domeL = 9; p.domeW = 5.4f; p.domeH = 6.5f; p.tailSegs = 6; p.tailEnd = 5; p.tubeLen = 0; p.spines = 0; }
+            case SWIMMER_XENO -> { p.limb = 0.55f; p.torso = 0.85f; p.tailSegs = 8; p.tailT = 1.1f; p.tailEnd = 5; p.domeL = 12; p.tubeLen = 0; p.spines = 0; p.ribs = 2; }
+            case GIANT_BURSTER -> { p.legless = true; p.limb = 0.8f; p.torso = 1.3f; p.domeL = 7; p.tubeLen = 0; p.ribs = 1; p.spines = 2; p.bare = true; p.tailSegs = 5; }
             case MULTIBURSTER -> { p.limb = 0.7f; p.torso = 0.95f; p.tubeLen = 0; p.ribs = 4; p.spines = 5; p.sac = true; p.tailSegs = 5; }
-            case BODYBURSTER -> { p.limb = 0.75f; p.torso = 1.05f; p.tubeLen = 0; p.ribs = 5; p.spines = 3; p.glowHead = true; p.style = 4; p.sac = true; }
+            case BODYBURSTER -> { p.belly = true; p.limb = 0.75f; p.torso = 1.05f; p.tubeLen = 0; p.ribs = 5; p.spines = 3; p.glowHead = true; p.style = 4; p.sac = true; }
             case QUEEN_BURSTER -> { p.style = 2; p.fan = 11; p.limb = 0.85f; p.torso = 1.2f; p.domeL = 9; p.tubeLen = 0; p.ribs = 2; p.spines = 4; p.sac = true; p.tailSegs = 6; }
             case ABOMINATION -> { p.dreads = true; p.mand = true; p.cheek = true; p.brow = true; p.torso = 1.4f; p.limb = 1.25f; p.armK = 1.2f; p.plates = 1; p.spines = 6; p.ribs = 5; p.clawL = 1.4f; p.domeL = 9; p.domeW = 5.6f; p.domeH = 5.4f; p.tailEnd = 3; }
-            case LARVA -> { p.limb = 0.5f; p.torso = 0.65f; p.tailSegs = 4; p.tubeLen = 0; p.domeL = 7; p.ribs = 2; p.spines = 0; p.clawL = 0.7f; }
+            case LARVA -> { p.legless = true; p.limb = 0.5f; p.torso = 0.65f; p.tailSegs = 6; p.tubeLen = 0; p.domeL = 7; p.ribs = 2; p.spines = 0; p.clawL = 0.7f; }
             case EARTH_XENO -> { p.ribs = 5; p.spines = 3; p.limb = 0.95f; p.torso = 0.9f; p.clawL = 1.3f; p.cheek = true; }
             case NECROMORPH_XENO -> { p.blade = true; p.elbow = true; p.knee = true; p.limb = 0.9f; p.torso = 1.0f; p.armK = 1.45f; p.ribs = 7; p.spines = 8; p.bare = true; p.clawL = 1.7f; p.tubeLen = 0; }
             case TERMINATOR_XENO -> { p.carapace = true; p.plates = 2; p.elbow = true; p.knee = true; p.torso = 1.25f; p.limb = 1.15f; p.ribs = 4; p.spines = 3; p.cheek = true; p.brow = true; p.clawL = 1.3f; }
             case XENOBORG -> { p.carapace = true; p.plates = 2; p.blade = true; p.elbow = true; p.knee = true; p.torso = 1.2f; p.limb = 1.15f; p.armK = 1.2f; p.ribs = 4; p.spines = 4; p.cheek = true; p.brow = true; p.clawL = 1.4f; }
             case TARKATAN_XENO -> { p.blade = true; p.elbow = true; p.knee = true; p.limb = 0.9f; p.armK = 1.5f; p.clawL = 1.8f; p.torso = 1.05f; p.ribs = 6; p.spines = 7; p.mand = true; p.domeL = 11; }
-            case PHANTOM_XENO -> { p.limb = 0.8f; p.torso = 0.9f; p.armK = 1.35f; p.neckK = 1.3f; p.upright = 0.15f; p.domeL = 16; p.domeW = 3.4f; p.tailSegs = 10; p.tailEnd = 3; p.spines = 5; p.ribs = 6; p.clawL = 1.5f; p.horns = 2; }
+            case PHANTOM_XENO -> { p.wings = true; p.limb = 0.8f; p.torso = 0.9f; p.armK = 1.35f; p.neckK = 1.3f; p.upright = 0.15f; p.domeL = 16; p.domeW = 3.4f; p.tailSegs = 10; p.tailEnd = 3; p.spines = 5; p.ribs = 6; p.clawL = 1.5f; p.horns = 2; }
             case GODZILLAMORPH -> { p.domeL = 21; p.domeH = 5.2f; p.domeW = 5.2f; p.limb = 1.45f; p.torso = 1.7f; p.armK = 0.95f; p.legK = 1.35f; p.neckK = 0.8f; p.upright = 0.12f; p.ribs = 7; p.spines = 14; p.plates = 2; p.carapace = true; p.knee = true; p.elbow = true; p.cheek = true; p.brow = true; p.mand = true; p.tubeLen = 0; p.tailSegs = 10; p.tailT = 1.9f; p.tailEnd = 3; p.clawL = 1.6f; }   // Godzilla x Xenomorph
             case DRONE -> { p.spines = 1; }
             case RED_DRONE -> { p.spines = 5; p.clawL = 1.4f; p.cheek = true; p.blade = true; p.ribs = 4; p.limb = 1.05f; }
@@ -165,7 +168,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case SNATCHER -> { p.limb = 1.2f; p.armK = 1.35f; p.neckK = 0.8f; p.domeL = 9; p.spines = 3; p.ribs = 4; p.clawL = 1.2f; p.tubeLen = 0; }
             case PANTHER -> { p.limb = 0.85f; p.torso = 0.9f; p.domeL = 11; p.tailT = 0.85f; p.tubeLen = 0; p.ribs = 4; p.spines = 2; p.clawL = 1.3f; p.cheek = true; }
             case GOAT -> { p.style = 3; p.horns = 2; p.domeW = 3.6f; p.limb = 1.0f; p.torso = 1.0f; p.tubeLen = 0; p.ribs = 3; p.spines = 3; p.cheek = true; p.tailSegs = 6; p.tailEnd = 4; }
-            case BAT -> { p.domeL = 9; p.limb = 0.7f; p.torso = 0.75f; p.armK = 1.35f; p.neckK = 1.1f; p.tubeLen = 0; p.ribs = 5; p.spines = 0; p.clawL = 1.5f; p.tailEnd = 4; p.tailT = 0.7f; }
+            case BAT -> { p.wings = true; p.domeL = 9; p.limb = 0.7f; p.torso = 0.75f; p.armK = 1.35f; p.neckK = 1.1f; p.tubeLen = 0; p.ribs = 5; p.spines = 0; p.clawL = 1.5f; p.tailEnd = 4; p.tailT = 0.7f; }
             case WINTERBEAST -> { p.limb = 1.35f; p.torso = 1.35f; p.domeL = 10; p.domeW = 5.4f; p.plates = 2; p.spines = 6; p.carapace = true; p.tailEnd = 2; p.tailSegs = 6; p.tubeLen = 0; p.ribs = 3; p.mand = true; p.cheek = true; }
             case DOG_QUEEN -> { p.style = 2; p.fan = 11; p.domeL = 12; p.limb = 1.1f; p.torso = 1.05f; p.spines = 4; p.ribs = 4; p.carapace = true; p.tailEnd = 0; p.plates = 1; }
             case REAPER -> { p.domeL = 12; p.mand = true; p.cheek = true; p.spines = 0; p.tubeLen = 0; p.ribs = 4; p.clawL = 1.2f; p.brow = true; }
@@ -179,9 +182,9 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case TUSKED -> { p.style = 3; p.horns = 0; p.mand = true; p.cheek = true; p.torso = 1.15f; p.limb = 1.15f; p.plates = 1; p.domeW = 4.6f; p.spines = 3; }
             case IMP -> { p.domeL = 8; p.limb = 0.8f; p.torso = 0.8f; p.tailSegs = 5; p.tailEnd = 4; p.tubeLen = 0; p.ribs = 2; p.spines = 0; }
             case ALPHA -> { p.style = 3; p.horns = 2; p.domeW = 4.8f; p.torso = 1.2f; p.limb = 1.2f; p.plates = 1; p.spines = 4; p.ribs = 4; p.cheek = true; p.elbow = true; }
-            case CRAWLER -> { p.limb = 0.8f; p.torso = 0.85f; p.domeL = 11; p.spines = 5; p.ribs = 4; p.clawL = 1.4f; p.tailEnd = 4; p.armK = 1.1f; }
+            case CRAWLER -> { p.legless = true; p.limb = 0.8f; p.torso = 0.85f; p.domeL = 11; p.spines = 5; p.ribs = 4; p.clawL = 1.4f; p.tailEnd = 4; p.armK = 1.1f; }
             case BIOMORPH -> { p.limb = 0.9f; p.torso = 0.95f; p.domeL = 16; p.domeH = 4.4f; p.ribs = 6; p.spines = 3; p.clawL = 1.3f; p.tubeLen = 0; p.tailEnd = 0; }
-            case SIREN -> { p.domeL = 11; p.limb = 0.85f; p.torso = 0.85f; p.sac = true; p.spines = 2; p.ribs = 3; p.tailEnd = 4; }
+            case SIREN -> { p.style = 2; p.fan = 8.5f; p.horns = 3; p.domeL = 11; p.limb = 0.85f; p.torso = 0.85f; p.sac = true; p.spines = 2; p.ribs = 3; p.tailEnd = 4; }
             case SEVEN -> { p.spines = 1; p.domeL = 16; p.limb = 0.95f; p.ribs = 4; }
             case THRASHER -> { p.style = 3; p.horns = 0; p.domeW = 9f; p.domeH = 6f; p.limb = 1.5f; p.torso = 1.5f; p.mand = true; p.cheek = true; p.tubeLen = 0; p.ribs = 0; p.spines = 5; p.tailSegs = 3; p.tailEnd = 4; p.tailT = 1.3f; p.sac = true; p.legK = 0.8f; }
             case ULTRAMORPH -> { p.style = 2; p.fan = 10; p.domeL = 16; p.torso = 1.1f; p.limb = 1.1f; p.armK = 1.2f; p.legK = 1.15f; p.upright = 0.2f; p.ribs = 6; p.spines = 5; p.mand = true; p.plates = 1; p.tailEnd = 1; }
@@ -197,7 +200,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case DEACON -> { p.domeL = 17; p.domeH = 3.2f; p.domeW = 3.0f; p.limb = 0.8f; p.armK = 1.15f; p.upright = 0.25f; p.tailSegs = 5; p.tailEnd = 4; p.ribs = 3; p.tubeLen = 0; p.headW = 0.85f; p.neckK = 1.15f; }
             case BOILER -> { p.sac = true; p.domeL = 15; p.domeW = 3.3f; p.torso = 0.8f; p.spines = 9; p.limb = 0.68f; p.armK = 1.25f; p.legK = 1.12f; p.tailEnd = 4; p.ribs = 10; p.neckK = 1.45f; p.upright = 0.12f; }   // gaunt, skeletal frame with a long narrow head
             case PROTOMORPH -> { p.style = 4; p.domeW = 4.4f; p.ribs = 1; p.spines = 5; p.limb = 0.95f; p.tailEnd = 1; p.cheek = true; p.tubeLen = 0; }
-            case STALKER -> { p.limb = 1.2f; p.torso = 1.2f; p.tailT = 1.25f; p.spines = 3; p.ribs = 3; p.plates = 1; p.clawL = 1.2f; }
+            case STALKER -> { p.style = 5; p.mand = true; p.domeL = 11; p.limb = 1.2f; p.torso = 1.2f; p.tailT = 1.25f; p.spines = 7; p.ribs = 3; p.plates = 1; p.clawL = 1.2f; }
             case KING -> { p.style = 3; p.horns = 6; p.carapace = true; p.plates = 2; p.elbow = true; p.knee = true; p.torso = 1.2f; p.limb = 1.2f; p.domeL = 9; p.domeH = 5; p.ribs = 4; p.spines = 5; p.tubeLen = 0; }
             case CHARGER -> { p.style = 3; p.horns = 4; p.carapace = true; p.limb = 1.3f; p.tailSegs = 5; p.tailEnd = 2; p.domeL = 6; p.domeH = 5; p.domeW = 5; p.torso = 1.1f; p.tubeLen = 0; p.ribs = 0; }
             case BRUTE -> { p.style = 5; p.domeL = 8; p.domeW = 6.6f; p.domeH = 6; p.plates = 2; p.spines = 4; p.armK = 1.3f; p.torso = 1.4f; p.limb = 1.4f; p.knee = true; p.elbow = true; p.tailEnd = 0; p.tailT = 1.2f; p.ribs = 3; p.clawL = 1.3f; }
@@ -324,7 +327,6 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (!sp.bare) for (int i = 0; i < 4; i++) { float th = 0.7f + (i % 2) * 0.4f; tooth(jawB, -1.15f * hw, -th, -4.9f + i * 1.25f, 0.4f, th, 0.4f); tooth(jawB, 0.75f * hw, -th, -4.9f + i * 1.25f, 0.4f, th, 0.4f); }   // second, inner row: the double set of metal teeth
         if (c == Caste.DEACON) jawB.texOffs(Sculpt.ROPE, 0).addBox(-0.7f, -0.4f, -15f, 1.4f, 0.6f, 11f).addBox(-0.5f, -0.2f, -17f, 1.0f, 0.5f, 2.2f);   // long tongue lolling out of the open mouth
         if (sp.sac) box2(jawB, -2.6f, 1.4f, -4.5f, 5.2f, 3.2f, 6);
-        head.addOrReplaceChild("jaw", jawB, PartPose.offset(0, 1, 1));
         // pharyngeal jaw: a telescoping, ribbed tube of four tapering segments ending in a ring of needle teeth around a centre fang
         CubeListBuilder inB = pipe(-1.0f, -0.9f, 0.5f, 2.0f, 1.8f, 2.6f);                    // hidden rear body
         knob(inB, -1.5f, -1.2f, -1.2f, 3.0f, 2.4f, 1.3f);                                         // fleshy collar where it emerges
@@ -338,7 +340,11 @@ public class XenoModel extends EntityModel<XenoEntity> {
         for (int i = 0; i < (sp.bare ? 0 : 5); i++) { float th = 1.0f + ((i + 1) % 2) * 0.6f; tooth(upT, -2 * hw, 0.9f, -5.7f + i * 1.2f, 0.45f, th, 0.45f); tooth(upT, 1.55f * hw, 0.9f, -5.7f + i * 1.2f, 0.45f, th, 0.45f); }
         if (sp.mand) { box2(upT, -4f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); box2(upT, 2.7f * hw, -0.5f, -8f, 1.3f, 1.3f, 6); claw(upT, -3.6f * hw, -0.5f, -10.6f, 1.1f, 1.1f, 3.2f); claw(upT, 2.5f * hw, -0.5f, -10.6f, 1.1f, 1.1f, 3.2f); }
         if (!sp.bare) for (int i = 0; i < 4; i++) { float th = 0.7f + ((i + 1) % 2) * 0.4f; tooth(upT, -1.15f * hw, 0.9f, -4.7f + i * 1.25f, 0.4f, th, 0.4f); tooth(upT, 0.75f * hw, 0.9f, -4.7f + i * 1.25f, 0.4f, th, 0.4f); }
+        if (sp.snout) for (int i = 0; i < 6; i++) for (int sg = -1; sg <= 1; sg += 2) {      // interlocking rows down the long jaws
+            float z = -7.2f - i * 1.35f, w = 1.62f - i * 0.13f, th = 1.0f + (i * 5 % 3) * 0.35f; tooth(upT, sg * w - 0.22f, 0.6f, z, 0.45f, th, 0.45f); tooth(jawB, sg * (w - 0.15f) - 0.22f, 0.1f - th, z - 1.5f, 0.45f, th, 0.45f);
+        }
         head.addOrReplaceChild("upperTeeth", upT, PartPose.ZERO);
+        head.addOrReplaceChild("jaw", jawB, PartPose.offset(0, 1, 1));
 
         // back pipes
         float tl = c.tubes ? sp.tubeLen * 0.78f : 0;
@@ -364,7 +370,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             if (sp.elbow) spike(ab, -0.6f, 6.5f, 1.0f * L, 1.2f, 1.3f, 4.2f);
             PartDefinition a = chest.addOrReplaceChild("arm" + n, ab, PartPose.offset(sx * 5 * T, -6.5f, 0));
             CubeListBuilder fb = CubeListBuilder.create();
-            add(fb, -0.3f, 1.2f, -1.3f * L - 0.45f, 0.6f, 6.5f, 0.6f);                 // bone ridge
+            if (!sp.armless) add(fb, -0.3f, 1.2f, -1.3f * L - 0.45f, 0.6f, 6.5f, 0.6f);                 // bone ridge
             if (sp.blade) slab(fb, -0.4f, 0.5f, 1.1f * L, 0.8f, 10.5f, 1.9f);
             PartDefinition f = a.addOrReplaceChild("fore", fb, PartPose.offset(0, 8.5f, 0));
             float fl = 3.8f * sp.clawL;
@@ -373,11 +379,11 @@ public class XenoModel extends EntityModel<XenoEntity> {
                 boolean th = k == 3;
                 float fx = th ? (sx > 0 ? 1.45f * L : -2.05f * L) : (k - 1) * 1.05f * L - 0.3f;
                 float f2 = th ? fl * 0.6f + 2f : fl * (k == 1 ? 1.45f : 1.25f), p1 = f2 * 0.55f, p2 = f2 - p1, w0 = th ? 0.65f : 0.6f;
-                PartDefinition fg = hd.addOrReplaceChild("f" + k, add(box(0, 0, -p1, w0, 0.7f, p1), -0.1f, -0.45f, -0.3f, 0.8f, 0.7f, 1.0f),
+                PartDefinition fg = hd.addOrReplaceChild("f" + k, sp.armless ? CubeListBuilder.create() : add(box(0, 0, -p1, w0, 0.7f, p1), -0.1f, -0.45f, -0.3f, 0.8f, 0.7f, 1.0f),
                     PartPose.offsetAndRotation(fx, th ? 0.2f : 0.3f, th ? -1.6f : -2.4f, 0.1f, th ? (sx > 0 ? 0.5f : -0.5f) : (k - 1) * 0.12f, 0));
                 CubeListBuilder dc = box(0.05f, 0.1f, -(p2 + 0.4f), 0.5f, 0.55f, p2 + 0.4f);
                 if (!sp.singleNail || k == 1) claw(dc, -0.02f, 0.05f, -(p2 + 0.4f) - 1.9f, 0.62f, 0.62f, 2.3f);
-                fg.addOrReplaceChild("d", dc, PartPose.offset(0, 0, -p1));
+                fg.addOrReplaceChild("d", sp.armless ? CubeListBuilder.create() : dc, PartPose.offset(0, 0, -p1));
             }
             PartDefinition a2 = chest.addOrReplaceChild("arm2" + n, c.extraArms ? box(-1, -1, -1, 2, 5.6f, 2) : CubeListBuilder.create(), PartPose.offset(sx * 3.6f * T, -3.5f, -2.5f));
             a2.addOrReplaceChild("fore", c.extraArms ? claw(claw(claw(add(box(-0.8f, -0.4f, -0.8f, 1.6f, 5.8f, 1.6f), -1.2f, 5, -1.2f, 2.4f, 1, 2), -1.1f, 5.1f, -4.6f, 0.7f, 0.7f, 3.8f), -0.35f, 5.1f, -5f, 0.7f, 0.7f, 4.2f), 0.4f, 5.1f, -4.6f, 0.7f, 0.7f, 3.8f) : CubeListBuilder.create(), PartPose.offset(0, 4.5f, 0));
@@ -392,8 +398,8 @@ public class XenoModel extends EntityModel<XenoEntity> {
             CubeListBuilder shB = CubeListBuilder.create();
             PartDefinition sh = t.addOrReplaceChild("shin", shB, PartPose.offset(0, 8, 0));
             CubeListBuilder ft = CubeListBuilder.create();
-            for (int k = -1; k <= 1; k++) { knob(ft, k * 1.15f * L - 0.5f, 0.3f, -7.3f, 1.0f, 1.2f, 3.4f); claw(ft, k * 1.15f * L - 0.38f, 0.2f, -9.4f, 0.76f, 0.8f, 2.6f); }   // toes with claw tips
-            claw(ft, -0.5f, 0.1f, 0.9f, 1.0f, 1.2f, 2.9f);                                // heel spur
+            for (int k = -1; k <= (sp.legless ? -2 : 1); k++) { knob(ft, k * 1.15f * L - 0.5f, 0.3f, -7.3f, 1.0f, 1.2f, 3.4f); claw(ft, k * 1.15f * L - 0.38f, 0.2f, -9.4f, 0.76f, 0.8f, 2.6f); }   // toes with claw tips
+            if (!sp.legless) claw(ft, -0.5f, 0.1f, 0.9f, 1.0f, 1.2f, 2.9f);                                // heel spur
             sh.addOrReplaceChild("foot", ft, PartPose.offset(0, 8, 0));
         }
         if (c.attacks.contains(Attack.LAY)) {   // ovipositor: a ribbed tube under the tail root that unfolds during egg-laying, with an egg bulge sliding down it
@@ -415,6 +421,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         }
         mutantParts(c, chest, head, T, L);
         godzillaFins(c, hips, chest);
+        organParts(c, hips, chest, T);
         return LayerDefinition.create(mesh, TEX, TEX);
     }
 
@@ -535,9 +542,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
         put.accept(head, beam(Sculpt.FACE, new float[][]{{1.6f, 1.3f, -2.0f, 0.4f}, {0.2f, 2.35f, -3.0f, 1.0f}, {-2f, 2.4f, -3.0f, 1.1f}, {-4.2f, 2.2f, -2.6f, 1.1f}, {-5.7f, 1.85f, -2.1f, 1.05f}, {-6.6f, 1.15f, -1.3f, 0.85f}}, 12, 14, hw, 0.8f));
         put.accept(head + "/jaw", beam(Sculpt.JAW, new float[][]{{2.6f, 1.0f, 0.1f, 1.3f}, {1f, 2.1f, -0.25f, 1.6f}, {-1.5f, 2.15f, 0, 1.6f}, {-4f, 1.95f, 0, 1.7f}, {-5.8f, 1.55f, 0.05f, sp.bare ? 1.6f : 2.2f}, {-6.8f, 0.95f, 0.35f, sp.bare ? 1.4f : 2.7f}, {-7.4f, 0.35f, 0.9f, sp.bare ? 1.2f : 2.3f}}, 13, 12, hw, 0.8f));
         for (String n : new String[]{"L", "R"}) {
-            put.accept(chest + "/arm" + n, column(Sculpt.LIMB, new float[][]{{-2.1f, 0.6f, 0.6f, 0.6f}, {-1.2f, 1.55f, 1.55f, 1.55f}, {0.3f, 1.95f, 1.95f, 1.9f}, {2.4f, 1.65f, 1.75f, 1.6f}, {4.8f, 1.2f, 1.25f, 1.2f}, {7.2f, 1.05f, 1.0f, 1.2f}, {8.5f, 1.25f, 1.15f, 1.45f}, {9.7f, 0.7f, 0.7f, 0.8f}}, 13, 10, L, L, 1, 0, 0, 0));
-            put.accept(chest + "/arm" + n + "/fore", column(Sculpt.LIMB, new float[][]{{-1.1f, 0.6f, 0.6f, 0.8f}, {0, 1.2f, 1.2f, 1.35f}, {1.8f, 1.6f, 1.7f, 1.5f}, {3.6f, 1.45f, 1.5f, 1.35f}, {6f, 0.98f, 1.0f, 0.95f}, {8.6f, 0.8f, 0.8f, 0.8f}, {10.2f, 0.95f, 0.85f, 0.9f}, {11f, 0.5f, 0.5f, 0.5f}}, 13, 10, L, L, 1, 0, 0, 0));
-            put.accept(chest + "/arm" + n + "/fore/hand", beam(Sculpt.PAW, new float[][]{{2.0f, 0.5f, 0.3f, 1.2f}, {1.2f, 1.0f, -0.2f, 1.5f}, {-0.4f, 1.4f, -0.15f, 1.6f}, {-1.9f, 1.6f, 0.05f, 1.5f}, {-3f, 1.2f, 0.4f, 1.2f}}, 7, 10, L, 0.9f));
+            if (!sp.armless) put.accept(chest + "/arm" + n, column(Sculpt.LIMB, new float[][]{{-2.1f, 0.6f, 0.6f, 0.6f}, {-1.2f, 1.55f, 1.55f, 1.55f}, {0.3f, 1.95f, 1.95f, 1.9f}, {2.4f, 1.65f, 1.75f, 1.6f}, {4.8f, 1.2f, 1.25f, 1.2f}, {7.2f, 1.05f, 1.0f, 1.2f}, {8.5f, 1.25f, 1.15f, 1.45f}, {9.7f, 0.7f, 0.7f, 0.8f}}, 13, 10, L, L, 1, 0, 0, 0));
+            if (!sp.armless) put.accept(chest + "/arm" + n + "/fore", column(Sculpt.LIMB, new float[][]{{-1.1f, 0.6f, 0.6f, 0.8f}, {0, 1.2f, 1.2f, 1.35f}, {1.8f, 1.6f, 1.7f, 1.5f}, {3.6f, 1.45f, 1.5f, 1.35f}, {6f, 0.98f, 1.0f, 0.95f}, {8.6f, 0.8f, 0.8f, 0.8f}, {10.2f, 0.95f, 0.85f, 0.9f}, {11f, 0.5f, 0.5f, 0.5f}}, 13, 10, L, L, 1, 0, 0, 0));
+            if (!sp.armless) put.accept(chest + "/arm" + n + "/fore/hand", beam(Sculpt.PAW, new float[][]{{2.0f, 0.5f, 0.3f, 1.2f}, {1.2f, 1.0f, -0.2f, 1.5f}, {-0.4f, 1.4f, -0.15f, 1.6f}, {-1.9f, 1.6f, 0.05f, 1.5f}, {-3f, 1.2f, 0.4f, 1.2f}}, 7, 10, L, 0.9f));
+            if (sp.legless) continue;
             put.accept("hips/thigh" + n, column(Sculpt.LIMB, new float[][]{{-2f, 1.0f, 1.1f, 1.1f}, {-0.8f, 2.1f, 2.4f, 2.4f}, {1.2f, 2.4f, 2.85f, 2.6f}, {3.5f, 2.05f, 2.4f, 2.15f}, {6f, 1.45f, 1.6f, 1.5f}, {8f, 1.4f, 1.65f, 1.4f}, {9.2f, 0.8f, 0.9f, 0.8f}}, 13, 12, L, L, 1, 0, 0, 0));
             put.accept("hips/thigh" + n + "/shin", column(Sculpt.LIMB, new float[][]{{-1.2f, 0.7f, 0.9f, 0.8f}, {0, 1.3f, 1.5f, 1.45f}, {1.7f, 1.4f, 1.25f, 2.0f}, {3.5f, 1.15f, 1.05f, 1.7f}, {5.6f, 0.88f, 0.9f, 1.05f}, {7.5f, 0.85f, 0.85f, 0.95f}, {8.5f, 0.9f, 1.0f, 0.95f}, {9.3f, 0.4f, 0.5f, 0.4f}}, 13, 10, L, L, 1, 0, 0, 0));
             put.accept("hips/thigh" + n + "/shin/foot", beam(Sculpt.PAW, new float[][]{{2.0f, 0.45f, 0, 1.1f}, {1.1f, 0.95f, -0.8f, 1.6f}, {-0.6f, 1.2f, -0.8f, 1.6f}, {-2.8f, 1.6f, -0.1f, 1.6f}, {-4.8f, 1.8f, 0.35f, 1.6f}, {-6f, 1.3f, 0.7f, 1.5f}}, 9, 10, L, 0.85f));
@@ -551,7 +559,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
     static java.util.Map<String, java.util.List<Sculpt.Loft>> lofts(Caste c) {
         Sp sp = spec(c); var m = Sculpt.lofts(); String chest = "hips/body/chest/", head = chest + "neck/head/";
         java.util.function.BiConsumer<String, Sculpt.Loft> put = (k, l) -> m.computeIfAbsent(k, x -> new java.util.ArrayList<>()).add(l);
-        anatomy(c, sp, put);
+        anatomy(c, sp, put); organs(c, sp, put);
         boolean ram = c == Caste.CRUSHER || c == Caste.CHARGER;
         if (sp.style != 4 && sp.style != 3) put.accept(head + "dome", cranium(sp.domeW, sp.domeH, sp.domeL, sp.style == 1 ? 0.13f : 0, sp.bare ? Sculpt.SKULL : Sculpt.CRANIUM));
         if (sp.style == 2) { put.accept(head + "fan", crest(sp.fan, Mth.clamp(sp.horns, 3, 5), 0, 1)); if (sp.fan2) put.accept(head + "fan", crest(sp.fan * 1.24f, 4, 2.4f, 0.9f)); }
@@ -586,6 +594,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
             case 1 -> { spike(cb, -0.9f, -0.9f, 4, 1.8f, 1.8f, 13); spike(cb, -0.4f, -3.2f, 7, 0.8f, 3.4f, 1.4f); spike(cb, -0.4f, -0.2f, 7, 0.8f, 3.4f, 1.4f); spike(cb, -0.35f, -2.4f, 11f, 0.7f, 2.6f, 1.1f); spike(cb, -0.35f, -0.2f, 11f, 0.7f, 2.6f, 1.1f); } // spear + barbs
             case 2 -> { add(cb, -3f, -3f, 1, 6, 6, 6); spike(cb, -0.8f, -6.2f, 3, 1.6f, 4f, 1.6f); spike(cb, -0.8f, 2.2f, 3, 1.6f, 4f, 1.6f); spike(cb, -6.2f, -0.8f, 3, 4f, 1.6f, 1.6f); spike(cb, 2.2f, -0.8f, 3, 4f, 1.6f, 1.6f); spike(cb, -0.8f, -0.8f, 6, 1.6f, 1.6f, 4f); } // spiked club
             case 3 -> add(cb, -1.4f, -0.8f, 3, 2.8f, 1.6f, 4);            // yoke of the twin blades (lofts)
+            case 5 -> { }                                                 // fluke: a loft
             default -> spike(cb, -w * 0.42f, -w * 0.42f, 6.6f, w * 0.84f, w * 0.84f, 7);
         }
     }
@@ -597,7 +606,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
     /** Silhouette extras for the mutant lineage: hulk shoulders, blaze orbiting shields, shulker lids, hog tusks, jungle vines, frost crystals, void spare arms, blast sacs, wither cape. */
     private static void mutantParts(Caste c, PartDefinition chest, PartDefinition head, float T, float L) {
         switch (c) {
-            case HULK_XENO, HUSK_XENO -> {
+            case HULK_XENO, HUSK_XENO, GORILLA_XENO -> {
                 chest.addOrReplaceChild("trapL", box(2f * T, -11, -3.5f, 6 * T, 6, 8), PartPose.rotation(0, 0, 0.25f));
                 chest.addOrReplaceChild("trapR", box(-8f * T, -11, -3.5f, 6 * T, 6, 8), PartPose.rotation(0, 0, -0.25f));
                 chest.addOrReplaceChild("hump", add(box(-3.5f, -13.5f, 1, 7, 6, 7), -2f, -15.5f, 2.5f, 4, 3, 4), PartPose.ZERO);
@@ -623,10 +632,10 @@ public class XenoModel extends EntityModel<XenoEntity> {
                     v2.addOrReplaceChild("v3", add(box(-0.4f, 0, -0.4f, 0.8f, 6, 0.8f), -1.6f, 5.5f, -0.1f, 3.2f, 0.3f, 2.4f), PartPose.offset(0, 7, 0));   // leaf at the tip
                 }
             }
-            case FROST_XENO -> {
+            case FROST_XENO, WINTERBEAST -> {
                 for (int i = 0; i < 7; i++) {
                     float len = 8 + (i * 5 % 4) * 2.5f;
-                    chest.addOrReplaceChild("crystal" + i, spike(CubeListBuilder.create(), -1.2f, -len, -1.2f, 2.4f, len, 2.4f), PartPose.offsetAndRotation(-4.2f * T + i * 1.4f * T, -6 - (i % 3) * 1.2f, 3.2f + (i % 2) * 0.8f, 0.5f + (i % 3) * 0.12f, 0, -0.3f + i * 0.1f));
+                    chest.addOrReplaceChild("crystal" + i, spike(CubeListBuilder.create(), -1.2f, -len, -1.2f, 2.4f, len, 2.4f), PartPose.offsetAndRotation(-4.2f * T + i * 1.4f * T, -6 - (i % 3) * 1.2f, 3.2f + (i % 2) * 0.8f, c == Caste.WINTERBEAST ? -0.95f - (i % 3) * 0.15f : 0.5f + (i % 3) * 0.12f, 0, -0.3f + i * 0.1f));
                 }
             }
             case VOID_XENO -> {
@@ -721,6 +730,114 @@ public class XenoModel extends EntityModel<XenoEntity> {
         }
     }
 
+    // ------------------------------------------------------------------ organs only one or two castes carry
+    /** Tube along a smooth path: rows {s, x, y, z, radius}. */
+    private static Sculpt.Loft tube(int kind, int n, int K, float[]... row) {
+        float[][] q = sweep(row, n); float[][][] g = new float[n][K][];
+        var side = new org.joml.Vector3f(1, 0, 0);
+        for (int i = 0; i < n; i++) {
+            float[] a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)]; var d = new org.joml.Vector3f(b[1] - a[1], b[2] - a[2], b[3] - a[3]).normalize();
+            side.sub(new org.joml.Vector3f(d).mul(side.dot(d))); if (side.lengthSquared() < 1e-3f) side.set(Math.abs(d.y) > 0.9f ? 1 : 0, Math.abs(d.y) > 0.9f ? 0 : 1, 0).sub(new org.joml.Vector3f(d).mul(d.y)); side.normalize();
+            var up = new org.joml.Vector3f(side).cross(d);                                   // ring runs side -> up with d as its axis, like oval() does along +z
+            for (int k = 0; k < K; k++) { float t = k * Mth.TWO_PI / K, cs = Mth.cos(t) * q[i][4], sn = Mth.sin(t) * q[i][4]; g[i][k] = new float[]{q[i][1] + side.x * cs + up.x * sn, q[i][2] + side.y * cs + up.y * sn, q[i][3] + side.z * cs + up.z * sn}; }
+        }
+        return new Sculpt.Loft(kind, g, true, true);
+    }
+    private static Sculpt.Loft ball(int kind, float x, float y, float z, float r) {
+        int n = 8; float[][][] g = new float[n][][]; for (int i = 0; i < n; i++) { float a = Mth.PI * (i + 0.15f) / (n - 0.7f), q = r * Mth.sin(a); g[i] = oval(10, x, y, z - r * Mth.cos(a), q, q, q, 1); } return new Sculpt.Loft(kind, g, true, true);
+    }
+    /** Sickle blade along a forearm: from y0 past the wrist to y1, bowed toward z. */
+    private static Sculpt.Loft scythe(float y0, float y1, float w, float bow, float z0) {
+        int n = 14; float[][][] g = new float[n][8][];
+        for (int i = 0; i < n; i++) {
+            float t = i / (n - 1f), h = w * (float) Math.pow(Mth.sin((0.12f + 0.88f * (float) Math.pow(t, 0.8)) * Mth.PI), 0.7) + 0.06f, th = 0.62f * (1 - 0.8f * t), z = z0 + bow * Mth.sin(t * 2.2f) - 0.25f * bow * t;
+            for (int k = 0; k < 8; k++) { float a = -k * Mth.TWO_PI / 8, cs = Mth.cos(a), sn = Mth.sin(a); g[i][k] = new float[]{th * Math.signum(cs) * (float) Math.pow(Math.abs(cs), 1.6), Mth.lerp(t, y0, y1), z + h * sn}; }
+        }
+        return new Sculpt.Loft(Sculpt.BLADE, g, true, true);
+    }
+    /** Crescent tail fin, upright (shark) or flat (whale). */
+    private static Sculpt.Loft fluke(float span, float chord, float z0, boolean flat) {
+        int n = 15; float[][][] g = new float[n][8][];
+        for (int i = 0; i < n; i++) {
+            float q = (i / (n - 1f) * 2 - 1), u = Math.abs(q), h = chord * (1 - 0.92f * (float) Math.pow(u, 1.5)), z = z0 + 6.5f * (float) Math.pow(u, 1.4), th = 0.7f * (1 - 0.7f * u) + 0.05f;
+            for (int k = 0; k < 8; k++) { float a = k * Mth.TWO_PI / 8, cs = Mth.cos(a) * th, sn = Mth.sin(a) * h; g[i][k] = flat ? new float[]{q * span, -cs, z + sn} : new float[]{cs, q * span, z + sn}; }
+        }
+        return new Sculpt.Loft(Sculpt.FIN, g, true, true);
+    }
+    /** Shallow curved armour plate bulging toward +z. */
+    private static Sculpt.Loft plate(float w, float h) { return column(Sculpt.CREST, new float[][]{{-h, w * 0.35f, 0.1f, 0.5f}, {-h * 0.7f, w * 0.9f, 0.2f, 1.2f}, {0, w, 0.2f, 1.7f}, {h * 0.6f, w * 0.8f, 0.2f, 1.3f}, {h, w * 0.2f, 0.1f, 0.4f}}, 9, 12, 1, 1, 1, 0, 0, 0.25f); }
+    private static Sculpt.Loft scaled(Sculpt.Loft l, float k) { for (float[][] r : l.ring) for (float[] p : r) { p[0] *= k; p[1] *= k; p[2] *= k; } return l; }
+    /** A facehugger clinging on: eight legs clasped round whatever is under it (-z), tail curled away. */
+    private static void clinger(java.util.function.Consumer<Sculpt.Loft> put) {
+        put.accept(ball(Sculpt.FLESH, 0, 0, 0.6f, 1.7f)); put.accept(ball(Sculpt.FLESH, 0, 2.0f, 0.5f, 1.35f));
+        for (int sg = -1; sg <= 1; sg += 2) for (int i = 0; i < 4; i++) { float y = -1.1f + i * 1.1f; put.accept(tube(Sculpt.LIMB, 9, 6, new float[]{0, sg * 0.8f, y, 0.8f, 0.42f}, new float[]{1, sg * 3.0f, y - 0.5f + i * 0.2f, 1.2f, 0.36f}, new float[]{2, sg * 4.0f, y - 0.4f + i * 0.3f, -1.4f, 0.28f}, new float[]{3, sg * 3.3f, y - 0.2f + i * 0.3f, -3.6f, 0.08f})); }
+        put.accept(tube(Sculpt.NECK, 13, 7, new float[]{0, 0, 3f, 0.5f, 0.7f}, new float[]{1, 0.8f, 6f, 1.2f, 0.52f}, new float[]{2, 3.2f, 7.2f, 0.6f, 0.4f}, new float[]{3, 5.0f, 5.4f, -1.0f, 0.12f}));
+    }
+    private static void organParts(Caste c, PartDefinition hips, PartDefinition chest, float T) {
+        CubeListBuilder none = CubeListBuilder.create();
+        switch (c) {
+            case PANTHER -> chest.addOrReplaceChild("hug0", none, PartPose.offsetAndRotation(0, -3.5f, 5.6f, 0, 0, 0));
+            case CARRIER -> { for (int i = 0; i < 4; i++) chest.addOrReplaceChild("hug" + i, none, PartPose.offsetAndRotation((i < 2 ? i * 6f - 3f : i == 2 ? -4.4f : 4.4f) * T, i < 2 ? -6.5f : 0.4f, i < 2 ? 5.8f : 3.4f, 0, i < 2 ? (i * 2 - 1) * 0.35f : (i * 2 - 5) * 1.0f, i * 0.5f - 0.7f)); }
+            case ARMORED, JOCKEY_XENO -> {
+                float[][] at = {{0, -5.5f, 5.2f, 0, 0}, {6.2f, -7.4f, 0.8f, 0, 1.3f}, {-6.2f, -7.4f, 0.8f, 0, -1.3f}, {3.0f, 1.0f, 4.0f, 0, 0.55f}, {-3.0f, 1.0f, 4.0f, 0, -0.55f}};
+                for (int i = 0; i < 5; i++) chest.addOrReplaceChild("plate" + i, none, PartPose.offsetAndRotation(at[i][0] * T, at[i][1], at[i][2], at[i][3], at[i][4], 0));
+            }
+            case ARACHNID -> { for (int i = 0; i < 4; i++) chest.addOrReplaceChild("leg" + i, none, PartPose.offsetAndRotation((i % 2 == 0 ? 2.2f : -2.2f) * T, -7f + (i / 2) * 5f, 2.8f, 0, 0, 0)); }
+            case CRAWLER -> { for (int i = 0; i < 6; i++) hips.addOrReplaceChild("leg" + i, none, PartPose.offsetAndRotation((i % 2 == 0 ? 2.6f : -2.6f) * T, -0.5f, -2.5f + (i / 2) * 2.6f, 0, 0, 0)); }
+            case MULTIBURSTER -> { for (int i = 0; i < 2; i++) chest.addOrReplaceChild("twin" + i, none, PartPose.offsetAndRotation((i == 0 ? 4.2f : -4.2f) * T, -8.5f, 0, -0.9f, 0, (i == 0 ? 1 : -1) * 0.75f)); }
+            case XENOBORG -> chest.addOrReplaceChild("cannon", ring(ring(slab(slab(none, -1.8f, -1.6f, -3f, 3.6f, 3.4f, 7f), -1.2f, -2.6f, -1f, 2.4f, 1.2f, 3.4f), -0.95f, -0.8f, -11f, 1.9f, 1.9f, 8.5f), -1.25f, -1.1f, -12f, 2.5f, 2.5f, 2f), PartPose.offset(-6.4f * T, -10.4f, 1f));
+            case TERMINATOR_XENO -> chest.addOrReplaceChild("frame", slab(slab(slab(slab(CubeListBuilder.create(), -3.6f * T, -7.6f, -5.0f * T, 3.2f * T, 4.2f, 1.6f), 0.4f * T, -7.6f, -5.0f * T, 3.2f * T, 4.2f, 1.6f), -2.4f * T, -2.8f, -4.6f * T, 4.8f * T, 1.2f, 1.4f), -2.0f * T, -1.0f, -4.2f * T, 4.0f * T, 1.2f, 1.4f), PartPose.ZERO);
+            default -> { }
+        }
+    }
+    private static void organs(Caste c, Sp sp, java.util.function.BiConsumer<String, Sculpt.Loft> put) {
+        String chest = "hips/body/chest/", head = chest + "neck/head"; float T = sp.torso * 0.93f, L = sp.limb * 0.86f;
+        if (sp.snout) {
+            float w = c == Caste.CROCODILE_XENO ? 1.15f : c == Caste.SHARK_XENO ? 1.3f : 0.95f, len = c == Caste.SAURIAN_XENO ? 0.8f : c == Caste.SHARK_XENO ? 0.75f : 1.05f;
+            put.accept(head, beam(Sculpt.FACE, new float[][]{{-4.6f, 2.0f, -2.2f, 1.0f}, {-6.6f, 1.9f, -1.7f, 1.0f}, {-6.6f - 4f * len, 1.55f, -1.1f, 0.95f}, {-6.6f - 7.5f * len, 1.35f, -1.0f, 0.9f}, {-6.6f - 9f * len, 0.7f, -0.7f, 0.6f}}, 12, 12, w, 0.8f));
+            put.accept(head + "/jaw", beam(Sculpt.JAW, new float[][]{{-4.6f, 1.8f, 0.2f, 1.7f}, {-7.6f, 1.6f, 0.2f, 1.7f}, {-7.6f - 4f * len, 1.35f, 0.15f, 1.35f}, {-7.6f - 7f * len, 1.1f, 0.15f, 1.1f}, {-7.6f - 8.2f * len, 0.5f, 0.3f, 0.8f}}, 12, 10, w, 0.8f));
+        }
+        if (sp.tailEnd == 5) { StringBuilder t = new StringBuilder("hips/tail0"); for (int i = 1; i < Math.min(TAIL, sp.tailSegs); i++) t.append("/tail").append(i); put.accept(t.toString(), fluke(c == Caste.SWIMMER_XENO ? 6 : 8.5f, 2.6f, 5, c != Caste.SHARK_XENO)); }
+        if (c.aquatic()) {                                                                     // paddles instead of hands, a fin on the back
+            for (String n : new String[]{"L", "R"}) { Sculpt.Loft f = scythe(1, 16, 2.9f, 1.2f, 0.4f); put.accept(chest + "arm" + n + "/fore", new Sculpt.Loft(Sculpt.FIN, f.ring, true, true)); }
+            if (c != Caste.BELUGA_XENO) { put.accept("hips/body/chest", fin(c == Caste.SHARK_XENO ? 11 : 8, c == Caste.SHARK_XENO ? 4.2f : 3.2f, false)); }
+            else put.accept(head + "/dome", ball(Sculpt.FLESH, 0, -4.6f, -4.2f, 3.6f));              // the melon
+        }
+        switch (c) {
+            case SNAKE_XENO -> put.accept("hips/body/chest", column(Sculpt.NECK, new float[][]{{-12.5f, 1.4f, 0.8f, 1.0f}, {-10f, 4.4f, 0.8f, 1.1f}, {-6f, 6.6f, 0.8f, 1.2f}, {-1.5f, 5.0f, 0.8f, 1.2f}, {2.5f, 2.0f, 0.8f, 1.0f}}, 17, 16, 1, 1, 1.5f, 0.05f, 0.25f, 0));       // cobra hood
+            case MANTIS_XENO -> {
+                for (String n : new String[]{"L", "R"}) put.accept(chest + "arm" + n + "/fore", scythe(-1.5f, 19, 1.5f, -3.4f, -0.6f));
+                for (int sg = -1; sg <= 1; sg += 2) put.accept(head, tube(Sculpt.NECK, 13, 6, new float[]{0, sg * 1.2f, -3.2f, -5.4f, 0.32f}, new float[]{1, sg * 3.4f, -8.5f, -9f, 0.24f}, new float[]{2, sg * 6.5f, -11.5f, -6f, 0.17f}, new float[]{3, sg * 9f, -11f, 0f, 0.05f}));   // antennae
+            }
+            case RAVAGER -> { for (String n : new String[]{"L", "R"}) put.accept(chest + "arm" + n + "/fore", scythe(-6, 23, 1.9f, 4.4f, 0.6f)); }
+            case REAPER -> { for (String n : new String[]{"L", "R"}) put.accept(chest + "arm" + n + "/fore", scythe(4, 22, 1.0f, -6.5f, -0.2f)); }
+            case TARKATAN_XENO -> { for (String n : new String[]{"L", "R"}) { put.accept(chest + "arm" + n + "/fore", scythe(3, 27, 0.85f, 0.4f, -0.8f)); put.accept(chest + "arm2" + n + "/fore", scythe(1, 15, 0.6f, 0.3f, 0)); } }
+            case NECROMORPH_XENO -> { for (String n : new String[]{"L", "R"}) { put.accept(chest + "arm" + n + "/fore", scythe(2, 26, 1.25f, -4.2f, -0.2f)); put.accept(chest + "arm2" + n + "/fore", scythe(2, 14, 0.7f, -2.0f, 0)); } }
+            case SCORPION_XENO -> {
+                for (String n : new String[]{"L", "R"}) for (int sg = -1; sg <= 1; sg += 2) put.accept(chest + "arm" + n + "/fore/hand", tube(Sculpt.CREST, 12, 8, new float[]{0, 0, 0.6f, 0.4f, 1.9f}, new float[]{1, sg * 2.5f, 0.6f, -2.6f, 1.9f}, new float[]{2, sg * 2.7f, 0.6f, -7f, 1.25f}, new float[]{3, sg * 0.5f, 0.6f, -10.5f, 0.1f}));   // pincers
+                put.accept("hips/tail0/tail1/tail2/tail3/tail4/tail5/tail6", ball(Sculpt.FLESH, 0, 0, 4.6f, 2.9f));                                                                                                                  // venom bulb under the stinger
+            }
+            case PANTHER -> clinger(l -> put.accept(chest + "hug0", scaled(l, 1.3f)));
+            case CARRIER -> { for (int i = 0; i < 4; i++) { String at = chest + "hug" + i; clinger(l -> put.accept(at, scaled(l, 1.05f))); } }
+            case ARMORED, JOCKEY_XENO -> { for (int i = 0; i < 5; i++) put.accept(chest + "plate" + i, plate(i == 0 ? 5.2f * T : 4.2f, i == 0 ? 6f : 5f)); if (c == Caste.JOCKEY_XENO) put.accept(head, tube(Sculpt.NECK, 19, 10, new float[]{0, 0, 0f, -5.6f, 1.6f}, new float[]{1, 0, 2.5f, -8.6f, 1.25f}, new float[]{2, 0, 7f, -7.4f, 1.0f}, new float[]{3, 0, 10.5f, -3.2f, 0.8f})); }   // elephantine trunk, as on the fossil pilot
+            case RHINO_XENO -> { put.accept(head + "/horns", tube(Sculpt.CREST, 12, 10, new float[]{0, 0, -0.5f, -5.5f, 2.3f}, new float[]{1, 0, -2.5f, -9.2f, 1.8f}, new float[]{2, 0, -6.5f, -11f, 1.0f}, new float[]{3, 0, -10.8f, -10.2f, 0.08f})); put.accept(head + "/horns", tube(Sculpt.CREST, 9, 8, new float[]{0, 0, -3.5f, -4.5f, 1.6f}, new float[]{1, 0, -8f, -6.4f, 1.1f}, new float[]{2, 0, -11.5f, -6f, 0.08f})); }
+            case TUSKED -> { for (int sg = -1; sg <= 1; sg += 2) put.accept(head, tube(Sculpt.CREST, 12, 8, new float[]{0, sg * 2.2f, 1.2f, -3.4f, 1.0f}, new float[]{1, sg * 4.2f, 2.8f, -7.5f, 0.95f}, new float[]{2, sg * 4.4f, 0.5f, -12f, 0.65f}, new float[]{3, sg * 3.2f, -4.5f, -13.5f, 0.06f})); }
+            case BIOMORPH -> put.accept(head + "/jaw", tube(Sculpt.NECK, 17, 8, new float[]{0, 0, 0.2f, -3f, 0.95f}, new float[]{1, 0, 0.6f, -9f, 0.75f}, new float[]{2, 0, 3.2f, -14f, 0.55f}, new float[]{3, 0, 8f, -16.5f, 0.06f}));                      // proboscis
+            case ARACHNID, CRAWLER -> {
+                boolean back = c == Caste.ARACHNID; int n = back ? 4 : 6; float floor = back ? 9 : 10.6f;
+                for (int i = 0; i < n; i++) { float sg = i % 2 == 0 ? 1 : -1, z = back ? (i / 2 == 0 ? -7f : 6f) : (i / 2 - 1) * 8.5f; put.accept((back ? chest : "hips/") + "leg" + i, tube(Sculpt.LIMB, 17, 8, new float[]{0, 0, 0, 0, 1.25f}, new float[]{1, sg * 6.5f, back ? -6f : -7.5f, z * 0.45f, 0.95f}, new float[]{2, sg * 11f, back ? -3f : -2f, z * 0.8f, 0.8f}, new float[]{3, sg * 13.5f, floor, z, 0.08f})); }
+            }
+            case MULTIBURSTER -> { for (int i = 0; i < 2; i++) {                                 // two more heads, not quite finished
+                String at = chest + "twin" + i;
+                put.accept(at, column(Sculpt.NECK, new float[][]{{3f, 1.6f, 1.6f, 1.6f}, {0, 1.7f, 1.7f, 1.7f}, {-4f, 1.3f, 1.3f, 1.3f}, {-6.5f, 1.2f, 1.2f, 1.2f}}, 15, 10, 1, 1, 1.1f, 0.07f, 0, 0));
+                for (Sculpt.Loft l : new Sculpt.Loft[]{cranium(sp.domeW, sp.domeH, sp.domeL * 0.7f, 0, Sculpt.CRANIUM), beam(Sculpt.FACE, new float[][]{{1.6f, 1.3f, -2.0f, 0.4f}, {-2f, 2.4f, -3.0f, 1.1f}, {-5.7f, 1.85f, -2.1f, 1.05f}, {-6.6f, 1.15f, -1.3f, 0.85f}}, 9, 12, 1, 0.8f), beam(Sculpt.JAW, new float[][]{{2.6f, 1.0f, 1.4f, 2.4f}, {-1.5f, 2.1f, 1.6f, 3.2f}, {-5.8f, 1.5f, 2.2f, 3.8f}, {-7.2f, 0.4f, 2.8f, 3.6f}}, 9, 10, 1, 0.8f)}) { scaled(l, 0.72f); for (float[][] q : l.ring) for (float[] v : q) v[1] -= 7.2f; put.accept(at, l); }
+            } }
+            case BODYBURSTER, EXPLODER -> { float[][] q = {{2.4f, -5f, 3.8f, 2.5f}, {-2.2f, -2f, 4.0f, 2.8f}, {1.2f, 1.6f, 3.6f, 2.1f}, {-3.4f, -7.4f, 2.6f, 1.7f}}; for (float[] v : q) put.accept("hips/body/chest", ball(Sculpt.FLESH, v[0] * T, v[1], v[2], v[3])); }       // brood sacs / volatile blisters
+            case GORILLA_XENO -> { for (String n : new String[]{"L", "R"}) put.accept(chest + "arm" + n + "/fore", column(Sculpt.LIMB, new float[][]{{0.2f, 1.2f, 1.2f, 1.2f}, {2f, 2.3f, 2.3f, 2.2f}, {5f, 2.5f, 2.4f, 2.4f}, {8.4f, 2.0f, 1.9f, 1.9f}, {10.4f, 1.0f, 1.0f, 1.0f}}, 13, 12, L, L, 1, 0, 0, 0)); }
+            default -> { }
+        }
+    }
+
     /** The Godzilla-morph's dorsal plates: tall tiered fins down the back, smaller ones over the hips. */
     private static void godzillaFins(Caste c, PartDefinition hips, PartDefinition chest) {
         if (c != Caste.GODZILLAMORPH) return;
@@ -728,6 +845,59 @@ public class XenoModel extends EntityModel<XenoEntity> {
         for (int i = 4; i < 10; i++) { int sg = (i & 1) == 0 ? 1 : -1; chest.addOrReplaceChild("fin" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(sg * 3.0f, -8.0f + (i / 2 - 2) * 3.1f, 2.4f, 0.1f, sg * 0.42f, 0)); }
         for (int i = 0; i < 4; i++) hips.addOrReplaceChild("hfin" + i, CubeListBuilder.create(), PartPose.offsetAndRotation(0, -2.6f, -2.4f + i * 2.6f, -0.35f, 0, 0));
     }
+
+    private java.util.Map<String, ModelPart[]> organ; private ModelPart frame, cannon;
+    /** Habits of each caste between blows, and how its signature trait shows on the body (plates left, riders gone, bare metal...). */
+    private void signature(XenoEntity e, float age) {
+        Caste c = e.caste; int sig = e.sig(); boolean dry = !e.isInWater(), busy = e.attack() != Attack.NONE;
+        float sd = e.seed() * 6.28f, walk = Mth.clamp(e.walkAnimation.speed() * 1.6f, 0, 1), idle = busy ? 0 : 1, calm = idle * (1 - walk), b = e.bipedAmt, slow = Mth.sin(age * 0.05f + sd), beat = (float) Math.pow(Math.max(0, Mth.sin(age * 0.063f + sd)), 8), quick = Mth.sin(age * 0.9f + sd);
+        float dart = Mth.sin((float) Math.floor(age / 14 + sd) * 12.9898f) * calm;                                            // sudden, bird-like changes of direction
+        for (var o : organ.entrySet()) { ModelPart[] p = o.getValue(); for (int i = 0; i < p.length; i++) switch (o.getKey()) {
+            case "hug" -> { p[i].visible = c != Caste.PANTHER || sig == 0; float k = 1 + 0.05f * Mth.sin(age * 0.17f + i * 2); p[i].xScale = p[i].yScale = k; p[i].zRot += 0.06f * Mth.sin(age * 0.23f + i * 1.7f); }
+            case "plate" -> { p[i].visible = c == Caste.ARMORED ? i < sig : sig == 0; p[i].zScale = 1 + 0.06f * slow; }
+            case "twin" -> { p[i].yRot += 0.25f * Mth.sin(age * 0.06f + i * 2.4f); p[i].xRot += 0.14f * Mth.sin(age * 0.09f + i * 3.1f) - (busy ? 0.35f : 0); }
+            default -> {
+                float sg = i % 2 == 0 ? 1 : -1, g = e.gait * 1.1f + (i % 2 ^ i / 2 & 1) * Mth.PI;                                  // alternating tripods
+                if (c == Caste.CRAWLER) { p[i].yRot = sg * -0.32f * Mth.sin(g) * walk; p[i].zRot = sg * -0.22f * Math.max(0, Mth.cos(g)) * walk; p[i].y += 10.6f - (24 - hips.y - 0.5f); }
+                else { p[i].zRot = sg * (0.08f * Mth.sin(age * 0.11f + i * 1.9f) - (busy ? 0.45f : 0.1f * walk * Mth.sin(g))); p[i].yRot = sg * 0.12f * Mth.sin(age * 0.07f + i); }
+            } } }
+        if (frame != null) { frame.visible = sig == 1; if (sig == 1) { tintR = 1.05f; tintG = 1.12f; tintB = 1.2f; chest.xScale *= 0.86f; for (int s = 0; s < 2; s++) { arm[s].xScale *= 0.78f; thigh[s].xScale *= 0.78f; } } }
+        if (cannon != null) { cannon.yRot = head.yRot * 0.7f; cannon.xRot = -chest.xRot - body.xRot * 0.9f + head.xRot * 0.3f; }
+        if (c == Caste.JOCKEY_XENO && sig == 0) { tintR *= 1.35f; tintG *= 1.28f; tintB *= 1.1f; }
+        switch (c) {
+            case SNAKE_XENO, LARVA, GIANT_BURSTER -> {                                                    // no legs: belly on the ground, front third reared up like a cobra
+                if (dry) { hips.y = 21.2f; body.xRot -= 0.55f; chest.xRot -= 0.35f + 0.05f * slow; neck.xRot += 0.45f; head.xRot += 0.4f; }
+                float w = e.gait * 0.9f + age * 0.03f; hips.yRot += 0.12f * Mth.sin(w) * (0.3f + walk); chest.yRot -= 0.16f * Mth.sin(w + 0.6f) * (0.4f + walk); for (int i = 0; i < TAIL; i++) { tail[i].yRot += 0.34f * Mth.sin(w - i * 0.8f) * (0.45f + 0.55f * walk); if (i > 0) tail[i].xRot = 0; else tail[i].xRot -= 0.05f; }
+            }
+            case SCORPION_XENO -> { float k = busy && e.attack() == Attack.TAIL_STAB ? 0.3f : 1; for (int i = 0; i < TAIL; i++) tail[i].xRot += k * (i < 2 ? 0.5f : 0.38f); for (int s = 0; s < 2; s++) hand[s].getChild("f1").xRot += 0.1f * beat; }                     // tail cocked over the back
+            case MANTIS_XENO -> { for (int s = 0; s < 2; s++) { arm[s].xRot -= 0.35f * idle * b; fore[s].xRot = Mth.lerp(0.85f * idle * b, fore[s].xRot, -2.35f); } chest.zRot += 0.05f * Mth.sin(age * 0.13f) * calm; head.zRot += 0.3f * dart; }                                      // praying, swaying like a leaf
+            case GORILLA_XENO -> { if (sig == 1 && !busy) { chest.xRot -= 0.3f; head.xRot -= 0.25f; jaw.xRot += 0.6f; for (int s = 0; s < 2; s++) { float k = Math.max(0, Mth.sin(age * 0.9f + s * Mth.PI)); float sg = s == 0 ? 1 : -1; arm[s].xRot = Mth.lerp(b, arm[s].xRot, -0.35f - 0.3f * k); arm[s].yRot = Mth.lerp(b, arm[s].yRot, 0); arm[s].zRot = Mth.lerp(b, arm[s].zRot, -sg * 0.4f); fore[s].xRot = Mth.lerp(b, fore[s].xRot, -2.25f + 0.45f * k); fore[s].yRot = sg * (0.95f - 0.35f * k) * b; hand[s].xRot = Mth.lerp(b, hand[s].xRot, 0.9f); fore[s].zRot = 0; } } }
+            case NEWBORN, CLONE_XENOMORPH -> { head.zRot += (c == Caste.NEWBORN ? 0.4f : 0.22f) * slow * calm; head.yRot += 0.2f * dart; }                                                                        // puzzled tilt of the head
+            case STALKER, KING -> { neck.xRot += 0.12f * calm; head.xRot -= 0.1f * calm; head.yRot *= 1 - 0.4f * calm; }                                                                                           // fixes you with a stare
+            case RUNNER, IMP, BAT, SNATCHER, PATHOGEN_RUNNER, BLOODBURSTER, BELLYBURSTER -> { head.yRot += 0.5f * dart; head.xRot += 0.12f * dart; tail[0].yRot += 0.2f * dart; }                                                       // nervous, never still
+            case BOILER -> { for (int s = 0; s < 2; s++) arm[s].xRot -= (0.3f + 0.3f * Mth.sin(age * 0.08f + s * 2.6f)) * idle * b; head.yRot += 0.45f * Mth.sin(age * 0.035f + sd) * calm; }              // feels its way forward
+            case SPITTER, WARDEN, CRAWLER, SENTINEL -> { float k = 1 + 0.12f * Math.max(0, Mth.sin(age * 0.12f + sd)); jaw.xScale *= k; neck.xScale *= k; neck.zScale *= k; }                                                     // glands pumping
+            case RAVAGER, REAPER, TARKATAN_XENO -> { for (int s = 0; s < 2; s++) { arm[s].yRot += (s == 0 ? -0.5f : 0.5f) * beat * calm * b; fore[s].xRot -= 0.7f * beat * calm * b + 0.05f * quick * beat * b; } }          // draws one blade along the other
+            case BURSTER, EXPLODER, BODYBURSTER, GOREBURSTER -> { float k = 1 + (0.04f + 0.12f * (1 - e.getHealth() / e.getMaxHealth())) * Mth.sin(age * 0.45f + sd); chest.xScale *= k; chest.zScale *= k; chest.zRot += 0.02f * quick; }   // about to go off
+            case WRAITH, PHANTOM_XENO -> { hips.y -= 1.2f + 0.9f * slow; for (int s = 0; s < 2; s++) { thigh[s].xRot += 0.18f * calm; arm[s].zRot += (s == 0 ? -0.12f : 0.12f) * calm; } head.zRot += 0.1f * slow; }        // hangs in the air more than it stands
+            case PRAETORIAN, PALATINE, K_PRAETORIAN, CLONE_PRAETORIAN -> { chest.xRot -= 0.12f * calm * b; head.yRot += 0.35f * Mth.sin(age * 0.02f + sd) * calm; }                                                 // sentry
+            case WORKER -> { for (int s = 0; s < 2; s++) fore[s].xRot += 0.35f * Mth.sin(age * 0.35f + s * 2.4f) * calm * b; head.xRot += 0.18f * calm; }                                                                // kneading resin
+            case INFECTOID -> { chest.zRot += 0.13f + 0.05f * slow; head.zRot += 0.28f; arm[1].xRot += 0.35f * idle; }                                                                                                 // shambling, still half a man
+            case GOAT, RHINO_XENO, BULL_ALIEN, TUSKED, CHARGER, CRUSHER -> { arm[0].xRot += 0.45f * beat * calm * (1 - b) * Mth.sin(age * 0.7f); head.xRot += 0.3f * beat * calm; neck.xRot += 0.12f * beat * calm; }                                  // paws the ground, lowers the horns
+            case NECROMORPH_XENO, HARBINGER -> { float j = beat * calm * Mth.sin(age * 2.1f); head.zRot += 0.35f * j; chest.zRot += 0.1f * j; for (int s = 0; s < 2; s++) arm[s].zRot += 0.25f * j; }                               // spasms
+            case DOG_QUEEN, PANTHER, WINTERBEAST -> { float k = Mth.sin(age * 0.5f + sd) * calm; jaw.xRot += 0.18f * calm + 0.07f * k; chest.zScale *= 1 + 0.03f * k; }                                                      // panting
+            case TERMINATOR_XENO, XENOBORG -> { head.yRot = Math.round(head.yRot * 5) / 5f; head.xRot = Math.round(head.xRot * 6) / 6f; chest.yRot = Math.round(chest.yRot * 12) / 12f; }                               // moves in servo steps
+            case CARRIER -> chest.xRot += 0.08f * calm;
+            case SIREN -> { fan.xScale *= 1 + 0.25f * beat + (busy ? 0.2f : 0); head.xRot -= 0.2f * beat * calm; }
+            case ALPHA, THRASHER, TITAN, TRUE_KING, WHITE_KING -> { head.xRot -= 0.28f * beat * calm; jaw.xRot += 0.45f * beat * calm; chest.xRot -= 0.1f * beat * calm; }                                              // challenges everyone in sight
+            case PROWLER, LURKER, EARTH_XENO, DRONE -> { crouchBy(1.4f * calm * (1 - b)); head.yRot += 0.3f * Mth.sin(age * 0.03f + sd) * calm; }
+            default -> { }
+        }
+    }
+    /** Pose stack carried down the right arm to the palm. */
+    void toHand(com.mojang.blaze3d.vertex.PoseStack ps) { for (ModelPart p : new ModelPart[]{root, hips, body, chest, arm[1], fore[1], hand[1]}) p.translateAndRotate(ps); }
+    /** Sinks the hips and bends the legs to match (small amounts only: no foot IK here). */
+    private void crouchBy(float d) { hips.y += d; for (int s = 0; s < 2; s++) { thigh[s].xRot -= 0.07f * d; shin[s].xRot += 0.13f * d; foot[s].xRot -= 0.06f * d; arm[s].xRot -= 0.05f * d; fore[s].xRot -= 0.04f * d; } }
 
     /** Per-frame motion of the mutant extras (needs entity state, so it lives outside pose()). */
     private void mutantAnim(XenoEntity e, float age, float pt) {
@@ -781,6 +951,7 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (e.caste.aquatic() && e.isInWater()) swim(e, age);
         if (wings != null) wings(e, age);
         mutantAnim(e, age, pt);
+        signature(e, age);
         flow(e, age);
     }
 

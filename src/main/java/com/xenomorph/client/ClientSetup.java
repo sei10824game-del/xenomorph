@@ -79,11 +79,26 @@ public final class ClientSetup {
                     getParentModel().renderToBuffer(ps, buf.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, a, a, a, 1f);
                 }
             });
+            if (c == Caste.XENOBORG) addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<XenoEntity, XenoModel>(this) {      // energy shield crawling over the armour while it holds
+                @Override public void render(PoseStack ps, MultiBufferSource buf, int light, XenoEntity e, float ls, float lsa, float pt, float age, float yaw, float pitch) {
+                    if (e.sig() <= 0 || e.isInvisible()) return;
+                    float t = age * 0.01f, k = 0.35f + 0.65f * Math.min(1, e.sig() / 60f); ps.pushPose(); ps.translate(0, -0.02, 0); ps.scale(1.035f, 1.035f, 1.035f);
+                    getParentModel().renderToBuffer(ps, buf.getBuffer(net.minecraft.client.renderer.RenderType.energySwirl(new ResourceLocation(XenomorphMod.ID, "textures/entity/shield.png"), t % 1, t % 1)), 0xF000F0, OverlayTexture.NO_OVERLAY, 0.2f * k, 0.55f * k, 0.9f * k, 1f); ps.popPose();
+                }
+            });
+            if (c == Caste.INFECTOID) addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<XenoEntity, XenoModel>(this) {      // whatever it picked up, held in the right fist
+                @Override public void render(PoseStack ps, MultiBufferSource buf, int light, XenoEntity e, float ls, float lsa, float pt, float age, float yaw, float pitch) {
+                    if (e.getMainHandItem().isEmpty()) return;
+                    ps.pushPose(); getParentModel().toHand(ps); ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180)); ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180)); ps.translate(0, 0.1, -0.2);          // vanilla grip, turned because this hand points along -z
+                    ctx.getItemInHandRenderer().renderItem(e, e.getMainHandItem(), net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, ps, buf, light); ps.popPose();
+                }
+            });
             if (c.glows() && c.mutant()) addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<XenoEntity, XenoModel>(this) {      // breathing glow
                 final net.minecraft.client.renderer.RenderType type = net.minecraft.client.renderer.RenderType.eyes(tex(c.id + "_glow"));
                 @Override public void render(PoseStack ps, MultiBufferSource buf, int light, XenoEntity e, float ls, float lsa, float pt, float age, float yaw, float pitch) {
                     float a = 0.65f + 0.35f * net.minecraft.util.Mth.sin(age * 0.12f + e.getId());
-                    getParentModel().renderToBuffer(ps, buf.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, a, a, a, 1f);
+                    float[] k = c == Caste.CHIMERA_QUEEN ? ASPECT[Math.floorMod(e.sig(), 5)] : ASPECT[5];                                                   // the Chimera's current mutation
+                    getParentModel().renderToBuffer(ps, buf.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, a * k[0], a * k[1], a * k[2], 1f);
                 }
             });
             else if (c.glows()) addLayer(new net.minecraft.client.renderer.entity.layers.EyesLayer<XenoEntity, XenoModel>(this) {
@@ -91,6 +106,7 @@ public final class ClientSetup {
                 @Override public net.minecraft.client.renderer.RenderType renderType() { return type; }
             });
         }
+        private static final float[][] ASPECT = {{1f, 0.45f, 0.1f}, {0.45f, 0.85f, 1f}, {0.4f, 0.5f, 0.45f}, {1f, 0.1f, 0.12f}, {0.75f, 0.35f, 1f}, {1f, 1f, 1f}};
         private static long frame; private static int spent;
         @Override public void render(XenoEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
             double d = entityRenderDispatcher.distanceToSqr(e) / Math.max(1, e.caste.scale * e.caste.scale);
@@ -102,7 +118,7 @@ public final class ClientSetup {
             super.render(e, yaw, pt, ps, buf, light);
         }
         @Override public ResourceLocation getTextureLocation(XenoEntity e) { return texture; }
-        @Override protected void scale(XenoEntity e, PoseStack ps, float pt) { float s = e.caste.scale * (1 + (e.seed() - 0.5f) * 0.1f + 0.045f * e.veteran());   float melt = e.deathTime > 0 ? 1f - 0.75f * Math.min(1f, (e.deathTime + pt) / 20f) : 1f; ps.scale(s * (1 + (1 - melt) * 0.25f), s * melt, s * (1 + (1 - melt) * 0.25f)); }   // slump and spread as it dissolves
+        @Override protected void scale(XenoEntity e, PoseStack ps, float pt) { float s = e.caste.scale * e.growth() * (1 + (e.seed() - 0.5f) * 0.1f + 0.045f * e.veteran());   float melt = e.deathTime > 0 ? 1f - 0.75f * Math.min(1f, (e.deathTime + pt) / 20f) : 1f; ps.scale(s * (1 + (1 - melt) * 0.25f), s * melt, s * (1 + (1 - melt) * 0.25f)); }   // slump and spread as it dissolves
         @Override protected float getFlipDegrees(XenoEntity e) { return 0f; }
     }
 

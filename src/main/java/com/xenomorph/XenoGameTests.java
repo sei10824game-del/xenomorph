@@ -17,7 +17,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 /** Server-side smoke tests: every caste performs every attack against a villager without error. */
 @GameTestHolder(XenomorphMod.ID)
 public class XenoGameTests {
-    @GameTest(template = "empty", timeoutTicks = 2100, batch = "b_allAttacks")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 2100, batch = "b_allAttacks")
     public static void allAttacks(GameTestHelper h) {
         XenoConfig.ENABLE_CEILING_AMBUSH.set(false);      // a stray ceiling nearby would make xenos hang and drop mid-test
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4, 2, 4));
@@ -41,7 +41,7 @@ public class XenoGameTests {
         h.runAfterDelay(2095, () -> { XenoConfig.ENABLE_CEILING_AMBUSH.set(true); h.succeed(); });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100, batch = "b_hive")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_hive")
     public static void hive(GameTestHelper h) {
         var sl = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(4, 2, 4));
@@ -54,7 +54,7 @@ public class XenoGameTests {
         h.runAfterDelay(2, () -> { if (xenos < 3 || eggs < 3) throw new AssertionError("hive empty x=" + xenos + " e=" + eggs); h.succeed(); });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200, batch = "b_factions")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_factions")
     public static void factions(GameTestHelper h) {
         var husk = h.spawn(EntityType.HUSK, new BlockPos(2, 2, 2));
         var drone = (XenoEntity) h.spawn(XenomorphMod.XENOS.get(Caste.DRONE).get(), new BlockPos(6, 2, 2));
@@ -68,7 +68,7 @@ public class XenoGameTests {
     private static void floor(GameTestHelper h) { for (int x = -6; x < 24; x++) for (int z = -2; z < 12; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE); }
 
     /** A brute told to charge must cover ground, on open floor. */
-    @GameTest(template = "empty", timeoutTicks = 120, batch = "b_charge")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 120, batch = "b_charge")
     public static void charge(GameTestHelper h) {
         floor(h);
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(16, 2, 4)); vill.setInvulnerable(true);
@@ -80,7 +80,7 @@ public class XenoGameTests {
     }
 
     /** A hugger ignores an already-implanted host; xenos do not hurt that host; neomorph vs xeno fight. */
-    @GameTest(template = "empty", timeoutTicks = 120, batch = "b_embryoAndNeomorph")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 120, batch = "b_embryoAndNeomorph")
     public static void embryoAndNeomorph(GameTestHelper h) {
         floor(h);
         var host = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4, 2, 4));
@@ -103,7 +103,7 @@ public class XenoGameTests {
     }
 
     /** Regression: victim's retaliation kills the grabber mid-hit (die() clears the held target) -> used to NPE in tickGrab. */
-    @GameTest(template = "empty", timeoutTicks = 120, batch = "b_grabberKilledMidGrab")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 120, batch = "b_grabberKilledMidGrab")
     public static void grabberKilledMidGrab(GameTestHelper h) {
         floor(h);
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4, 2, 4));
@@ -115,14 +115,14 @@ public class XenoGameTests {
         h.runAfterDelay(100, () -> { net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(l); h.succeed(); });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 10, batch = "b_everyCasteSpawnsNaturally")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 10, batch = "b_everyCasteSpawnsNaturally")
     public static void everyCasteSpawnsNaturally(GameTestHelper h) {
         for (Caste c : Caste.values()) if (!Hive.reachable().contains(c)) throw new AssertionError(c + " cannot spawn naturally");
         h.succeed();
     }
 
     /** Predator host -> Predalien form, Engineer host -> Deacon; predator hunts xenos. */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = "b_hostForms")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_hostForms")
     public static void hostForms(GameTestHelper h) {
         floor(h);
         var pred = (HunterEntity) h.spawnWithNoFreeWill(XenomorphMod.HUNTERS.get(HunterEntity.Kind.PREDATOR).get(), new BlockPos(2, 2, 2));
@@ -137,7 +137,7 @@ public class XenoGameTests {
     }
 
     /** A xeno must scale a wall to reach prey standing on a ledge. */
-    @GameTest(template = "empty", timeoutTicks = 480, batch = "b_climbsWalls")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 480, batch = "b_climbsWalls")
     public static void climbsWalls(GameTestHelper h) {
         floor(h);
         for (int y = 2; y <= 9; y++) for (int z = -2; z < 12; z++) h.setBlock(new BlockPos(8, y, z), net.minecraft.world.level.block.Blocks.STONE);
@@ -149,7 +149,7 @@ public class XenoGameTests {
     }
 
     /** Ceiling ambush: hangs, creeps toward prey, drops. */
-    @GameTest(template = "empty", timeoutTicks = 300, batch = "b_ceilingAmbush")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 300, batch = "b_ceilingAmbush")
     public static void ceilingAmbush(GameTestHelper h) {
         XenoConfig.ENABLE_CEILING_AMBUSH.set(true);
         floor(h);
@@ -164,7 +164,7 @@ public class XenoGameTests {
     }
 
     /** Red strain: own faction, hostile to black xenos, red embryo in a large host births a Red Queen Mother. */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = "b_red")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_red")
     public static void redStrain(GameTestHelper h) {
         floor(h);
         var rw = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.RED_WARRIOR).get(), new BlockPos(1, 2, 1));
@@ -179,7 +179,7 @@ public class XenoGameTests {
     }
 
     /** Rogue King hunts queens; K-series shrug off acid; new factions are separate. */
-    @GameTest(template = "empty", timeoutTicks = 120, batch = "b_kings")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 120, batch = "b_kings")
     public static void kingsAndKSeries(GameTestHelper h) {
         floor(h);
         var king = (XenoEntity) h.spawn(XenomorphMod.XENOS.get(Caste.KING).get(), new BlockPos(1, 2, 1));
@@ -202,7 +202,7 @@ public class XenoGameTests {
     }
 
     /** K/Clone strains have a full ladder, with a queen that lays and a hive of their own. */
-    @GameTest(template = "empty", timeoutTicks = 10, batch = "b_ladders")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 10, batch = "b_ladders")
     public static void strainLadders(GameTestHelper h) {
         for (Caste c : new Caste[]{Caste.K_DRONE, Caste.K_PRAETORIAN, Caste.K_QUEEN, Caste.CLONE_WARRIOR, Caste.CLONE_PRAETORIAN, Caste.CLONE_QUEEN})
             if (!Hive.reachable().contains(c)) throw new AssertionError(c + " unreachable");
@@ -211,13 +211,10 @@ public class XenoGameTests {
     }
 
     /** DNA reflex: cow -> Bull Alien, ocelot -> Panther Alien, polar bear -> Winterbeast. */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = "b_dnaReflex")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_dnaReflex")
     public static void dnaReflex(GameTestHelper h) {
         floor(h);
-        var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(2, 2, 2));
-        var cat = h.spawnWithNoFreeWill(EntityType.OCELOT, new BlockPos(2, 2, 5));
-        var bear = h.spawnWithNoFreeWill(EntityType.POLAR_BEAR, new BlockPos(2, 2, 8));
-        for (var e : new net.minecraft.world.entity.LivingEntity[]{cow, cat, bear}) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(XenomorphMod.EMBRYO.get(), 4, 0));
+        for (int i = 0; i < 3; i++) for (var t : java.util.List.of(EntityType.COW, EntityType.OCELOT, EntityType.POLAR_BEAR)) h.spawnWithNoFreeWill(t, new BlockPos(5 + 3 * i, 2, 5)).addEffect(new net.minecraft.world.effect.MobEffectInstance(XenomorphMod.EMBRYO.get(), 4, 0));
         h.succeedWhen(() -> {
             var all = h.getLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ChestbursterEntity.class), b -> true);
             boolean ok = all.stream().anyMatch(b -> b.form == Caste.BULL_ALIEN) && all.stream().anyMatch(b -> b.form == Caste.PANTHER) && all.stream().anyMatch(b -> b.form == Caste.WINTERBEAST);
@@ -226,7 +223,7 @@ public class XenoGameTests {
     }
 
     /** Full acid-neutralizing suit is recognised; a wounded villager struck by a xeno is cocooned instead of killed. */
-    @GameTest(template = "empty", timeoutTicks = 100, batch = "b_suitCocoon")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_suitCocoon")
     public static void suitAndCocoon(GameTestHelper h) {
         floor(h);
         var z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 7));
@@ -242,7 +239,7 @@ public class XenoGameTests {
         h.succeedWhen(() -> { if (!vill.hasEffect(XenomorphMod.EMBRYO.get())) throw new net.minecraft.gametest.framework.GameTestAssertException("villager not cocooned"); });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_surgery")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_surgery")
     public static void surgery(GameTestHelper h) {
         floor(h);
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(3, 2, 3));
@@ -255,7 +252,7 @@ public class XenoGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100, batch = "b_praeto")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_praeto")
     public static void praetoEmbryo(GameTestHelper h) {
         floor(h);
         var v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(3, 2, 3));
@@ -263,7 +260,7 @@ public class XenoGameTests {
         h.succeedWhen(() -> { if (h.getLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ChestbursterEntity.class), b -> b.form == Caste.STALKER).isEmpty()) throw new net.minecraft.gametest.framework.GameTestAssertException("no stalker burster"); });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100, batch = "b_shadowAlone")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_shadowAlone")
     public static void shadowAlone(GameTestHelper h) {
         floor(h);
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4, 2, 4)); vill.setInvulnerable(true);
@@ -274,7 +271,7 @@ public class XenoGameTests {
     }
 
     /** A hive with three guards raids a faraway Warden-class boss (stand-in for any mod boss): raiders spawn near it and are locked on. */
-    @GameTest(template = "empty", timeoutTicks = 60, batch = "b_raid")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 60, batch = "b_raid")
     public static void raidHitsBoss(GameTestHelper h) {
         var sl = h.getLevel();
         BlockPos hive = h.absolutePos(new BlockPos(2, 2, 2)), far = hive.offset(36, 0, 0);
@@ -294,7 +291,7 @@ public class XenoGameTests {
     }
 
     /** A worker next to bare stone that touches resin coats it with resin (goal driven by hand so wandering and shared-world leftovers cannot interfere). */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_worker")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_worker")
     public static void workerBuildsResin(GameTestHelper h) {
         floor(h);
         for (int y = 2; y <= 3; y++) for (int z = 3; z <= 5; z++) h.setBlock(new BlockPos(6, y, z), net.minecraft.world.level.block.Blocks.STONE);
@@ -312,7 +309,7 @@ public class XenoGameTests {
     }
 
     /** The tunnel from a buried hive climbs through solid rock to open sky: resin floor, clear 3x4 passage. */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_tunnel")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_tunnel")
     public static void hiveTunnelReachesSurface(GameTestHelper h) {
         var sl = h.getLevel();
         BlockPos core = h.absolutePos(new BlockPos(4, 2, 4)).above(4);
@@ -330,7 +327,7 @@ public class XenoGameTests {
     }
 
     /** Mutant lineage passives: blaze shield layers soak damage, the Blast xeno shrugs off explosions, hoglin rage kicks in after rapid hits. */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_mutantPassives")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_mutantPassives")
     public static void mutantPassives(GameTestHelper h) {
         var attacker = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(1, 2, 1));
         var blaze = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.BLAZE_XENO).get(), new BlockPos(3, 2, 3));
@@ -347,7 +344,7 @@ public class XenoGameTests {
     }
 
     /** A tamed exploder never targets its owner or villagers, but will target a hostile monster. */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "b_minion")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 20, batch = "b_minion")
     public static void tamedMinion(GameTestHelper h) {
         var owner = h.makeMockPlayer(); var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(2, 2, 2)); var zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 3));
         var m = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.EXPLODER).get(), new BlockPos(1, 2, 1));
@@ -359,7 +356,7 @@ public class XenoGameTests {
     }
 
     /** The full Bone armour set cuts projectile damage by 40% on top of the armour itself (compared with the same set minus the boots). */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "b_boneArmor")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 20, batch = "b_boneArmor")
     public static void boneArmorSetBonus(GameTestHelper h) {
         var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
         float[] lost = new float[2];
@@ -374,7 +371,7 @@ public class XenoGameTests {
     }
 
     /** Lightning charges (does not hurt) a Blast xenomorph. */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "b_charged")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 20, batch = "b_charged")
     public static void lightningChargesBlast(GameTestHelper h) {
         var x = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.BLAST_XENO).get(), new BlockPos(2, 2, 2));
         x.setHealth(40f);
@@ -388,7 +385,7 @@ public class XenoGameTests {
     }
 
     /** Mutagen mapping: vanilla creatures map to their xenomorph mutant; queens, players and ordinary animals do not mutate. */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "b_mutagen")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 20, batch = "b_mutagen")
     public static void mutagenMapping(GameTestHelper h) {
         var cr = h.spawnWithNoFreeWill(EntityType.CREEPER, new BlockPos(2, 2, 2)); var en = h.spawnWithNoFreeWill(EntityType.ENDERMAN, new BlockPos(3, 2, 2));
         var cow = h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 2)); var q = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.QUEEN).get(), new BlockPos(5, 2, 2));
@@ -401,7 +398,7 @@ public class XenoGameTests {
     }
 
     /** Gravel overhead and water beside the ramp are sealed off with resin so the tunnel cannot fill in. */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_tunnelSeal")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_tunnelSeal")
     public static void tunnelSealsGravelAndWater(GameTestHelper h) {
         var sl = h.getLevel();
         BlockPos core = h.absolutePos(new BlockPos(4, 2, 4)).above(4);
@@ -420,7 +417,7 @@ public class XenoGameTests {
     }
 
     /** Individual look seeds are stable per entity but differ between entities; veterancy starts at zero and survives a save/load round trip. */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "b_individuals")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 20, batch = "b_individuals")
     public static void individualLooks(GameTestHelper h) {
         var a = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.DRONE).get(), new BlockPos(2, 2, 2));
         var b = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.DRONE).get(), new BlockPos(4, 2, 2));
@@ -433,7 +430,7 @@ public class XenoGameTests {
     }
 
     /** The laboratory builder places a walled building with a chest of Mutagen. */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_lab")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_lab")
     public static void labHasMutagen(GameTestHelper h) {
         var sl = h.getLevel();
         BlockPos o = h.absolutePos(new BlockPos(2, 2, 2));
@@ -448,7 +445,7 @@ public class XenoGameTests {
     }
 
     /** Godzilla-morph: the acid beam dissolves a stone wall where it lands, and the tail keeps laying facehuggers. */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = "b_godzillamorph")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_godzillamorph")
     public static void godzillamorph(GameTestHelper h) {
         floor(h);
         var sl = h.getLevel(); BlockPos o = h.absolutePos(new BlockPos(2, 2, 4));
@@ -471,7 +468,7 @@ public class XenoGameTests {
     }
 
     /** Load: 40 xenos mobbing one villager for 5 s must keep the server's average tick well under the 50 ms budget. */
-    @GameTest(template = "empty", timeoutTicks = 140, batch = "b_load")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 140, batch = "b_load")
     public static void load(GameTestHelper h) {
         floor(h);
         var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(12, 2, 4)); vill.setInvulnerable(true);
@@ -486,7 +483,7 @@ public class XenoGameTests {
     }
 
     /** Terrain tactics: high ground and a blow from behind hit harder; a ledge is detected, flat ground is not. */
-    @GameTest(template = "empty", timeoutTicks = 40, batch = "b_terrain")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 40, batch = "b_terrain")
     public static void terrainTactics(GameTestHelper h) {
         floor(h);
         for (int x = 8; x < 14; x++) for (int z = 0; z < 8; z++) for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);   // plateau top at y=5

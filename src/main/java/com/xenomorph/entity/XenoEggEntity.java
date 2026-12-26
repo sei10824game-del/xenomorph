@@ -69,6 +69,7 @@ public class XenoEggEntity extends Entity {
         if (hugger && level() instanceof ServerLevel sl) {
             spawnHugger(sl, 0.8);
         }
+        Traits.eggLost(this, s);
         discard();
         return true;
     }

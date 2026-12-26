@@ -129,7 +129,7 @@ public enum Caste {
     MANTIS_XENO ("mantis_xeno", 95, 13, 0.38f, 1.5f, 1, 1, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, LEAP_SLASH, BLADE_FLURRY, BITE, TAIL_STAB)),
     SAURIAN_XENO ("saurian_xeno", 115, 13, 0.36f, 1.6f, 1, 2, true, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, POUNCE, TAIL_STAB, TAIL_SWEEP, LEAP_SLASH)),
     LIONWORM_XENO ("lionworm_xeno", 150, 14, 0.3f, 1.8f, 0, 0, false, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, GRAB, DEATH_ROLL, POUNCE, TAIL_SWEEP)),
-    JOCKEY_XENO ("jockey_xeno", 70, 10, 0.45f, 1.3f, 1, 1, false, false, false, EnumSet.of(CLAW_L, CLAW_R, POUNCE, BITE, LEAP_SLASH, TAIL_STAB)),
+    JOCKEY_XENO ("jockey_xeno", 70, 10, 0.45f, 1.3f, 1, 1, false, false, false, EnumSet.of(CLAW_L, CLAW_R, POUNCE, BITE, LEAP_SLASH, TAIL_STAB, STOMP, VOMIT)),
     DOLPHIN_XENO ("dolphin_xeno", 90, 11, 0.55f, 1.5f, 0, 0, false, false, false, EnumSet.of(BITE, POUNCE, TAIL_SWEEP, CLAW_L, CLAW_R)),
     SHARK_XENO ("shark_xeno", 140, 16, 0.55f, 1.8f, 0, 1, false, false, false, EnumSet.of(BITE, DEATH_ROLL, POUNCE, TAIL_SWEEP, GRAB)),
     BELUGA_XENO ("beluga_xeno", 130, 12, 0.45f, 1.8f, 0, 0, false, false, false, EnumSet.of(BITE, POUNCE, TAIL_SWEEP, SLAM, CLAW_L, CLAW_R)),
@@ -219,8 +219,8 @@ public enum Caste {
         if (crest != 1 && (attacks.contains(Attack.DROP_STRIKE) || attacks.contains(Attack.SHADOW_STRIKE))) return Style.LURKER;
         return scale < 1.6f ? Style.PACK : Style.BRUTE;
     }
-    /** Winged queens take to the air. */
-    public boolean flyer() { return this == FLYING_QUEEN || this == VAMPIRIC_QUEEN; }
+    /** Winged castes take to the air. */
+    public boolean flyer() { return this == FLYING_QUEEN || this == VAMPIRIC_QUEEN || this == BAT; }
     /** Heat-resistant mesoskeleton (Berserker, Warden, Ravager); everything else burns. */
-    public boolean fireproof() { return this == GODZILLAMORPH || this == BLAZE_XENO || this == WITHER_XENO || this == BERSERKER || this == WARDEN || this == RAVAGER || this == TRUE_KING || this == SCORCHED || this == TITAN; }
+    public boolean fireproof() { return this == GODZILLAMORPH || this == BLAZE_XENO || this == WITHER_XENO || this == BERSERKER || this == WARDEN || this == RAVAGER || this == TRUE_KING || this == SCORCHED || this == TITAN || this == RHINO_XENO || this == ABOMINATION; }
 }

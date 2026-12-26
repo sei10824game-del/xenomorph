@@ -95,6 +95,14 @@ public class XenomorphMod {
             () -> EntityType.Builder.<AcidSpit>of(AcidSpit::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10).build("acid_spit"));
     public static final RegistryObject<MobEffect> EMBRYO = EFFECTS.register("embryo", () -> new EmbryoEffect(false, false));
     public static final RegistryObject<MobEffect> PRAETO_EMBRYO = EFFECTS.register("praeto_embryo", () -> new EmbryoEffect(false, true));
+    /** Open wound: half a heart every second or so, faster when hit again. */
+    public static final RegistryObject<MobEffect> BLEEDING = EFFECTS.register("bleeding", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x8a0808) {
+        @Override public boolean isDurationEffectTick(int d, int a) { return d % (24 >> Math.min(2, a)) == 0; }
+        @Override public void applyEffectTick(net.minecraft.world.entity.LivingEntity e, int a) {
+            e.hurt(e.damageSources().magic(), 1f);
+            if (e.level() instanceof net.minecraft.server.level.ServerLevel sl) sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.55f, 0f, 0f), 1.2f), e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), 6, 0.2, 0.3, 0.2, 0);
+        }
+    });
     public static final RegistryObject<MobEffect> RED_EMBRYO = EFFECTS.register("red_embryo", () -> new EmbryoEffect(true, false));
     static final List<RegistryObject<Item>> EGGS = new ArrayList<>();
 
@@ -102,7 +110,9 @@ public class XenomorphMod {
         for (Caste c : Caste.values()) {
             XENOS.put(c, ENTITIES.register(c.id, () -> (c.fireproof() ? EntityType.Builder.<XenoEntity>of((t, l) -> new XenoEntity(t, l, c), MobCategory.MONSTER).fireImmune() : EntityType.Builder.<XenoEntity>of((t, l) -> new XenoEntity(t, l, c), MobCategory.MONSTER))
                     .sized(0.8f * c.scale, 2.1f * c.scale).clientTrackingRange(10).build(c.id)));
-            EGGS.add(ITEMS.register(c.id + "_spawn_egg", () -> new ForgeSpawnEggItem(XENOS.get(c), 0x14181c, 0x3a5a4a + c.ordinal() * 0x050301, new Item.Properties())));
+            EGGS.add(ITEMS.register(c.id + "_spawn_egg", () -> new ForgeSpawnEggItem(XENOS.get(c), 0x14181c, 0x3a5a4a + c.ordinal() * 0x050301, new Item.Properties()) {
+                @Override public void appendHoverText(net.minecraft.world.item.ItemStack st, net.minecraft.world.level.Level l, java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag f) { tip.add(net.minecraft.network.chat.Component.translatable("trait.xenomorph." + c.id).withStyle(net.minecraft.ChatFormatting.GRAY)); }
+            }));
         }
         for (HunterEntity.Kind k : HunterEntity.Kind.values()) {
             String id = k.name().toLowerCase();

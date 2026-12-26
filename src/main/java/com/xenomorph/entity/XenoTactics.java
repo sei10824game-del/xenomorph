@@ -198,7 +198,7 @@ public final class XenoTactics {
     }
 
     // ------------------------------------------------------------------ dodging
-    private boolean dodge(Vec3 threat, boolean back) {
+    boolean dodge(Vec3 threat, boolean back) {
         if (dodgeCool > 0 || !x.onGround() || x.caste.weight() >= 1.3f || threat == Vec3.ZERO) return false;
         for (int i = 0; i < 2; i++) {
             side = -side;
@@ -233,6 +233,7 @@ public final class XenoTactics {
             default -> { }
         }
         var nav = x.getNavigation();
+        if (x.tr.errand()) return true;
         if (fleeT > 0) { if (nav.isDone() || x.tickCount % 12 < 2) nav.moveTo(fleeTo.x, fleeTo.y, fleeTo.z, 1.5); return true; }
         if (flankT > 0 && d > 4 && seenBy(p)) { Vec3 b = p.position().subtract(flat(p.getLookAngle()).scale(4.5)); if (x.tickCount % 8 < 2 && !nav.moveTo(b.x, b.y, b.z, 1.45)) flankT = 0; else return true; }
         if (fears(p, d)) { prowl(p, d, 9); return true; }
@@ -296,7 +297,7 @@ public final class XenoTactics {
     private static boolean armedToShoot(LivingEntity p) { ItemStack s = p.getMainHandItem(); return s.getItem() instanceof ProjectileWeaponItem || s.is(XenomorphMod.RIFLE.get()); }
 
     /** Break off to somewhere dark and out of the prey's sight. */
-    private void flee(LivingEntity p, int ticks) {
+    void flee(LivingEntity p, int ticks) {
         Vec3 best = null; double top = -1e9, away; Vec3 from = to(p, x);
         for (int i = 0; i < 10; i++) {
             double a = Mth.atan2(from.z, from.x) + (rnd.nextDouble() - 0.5) * 3.2, r = 7 + rnd.nextDouble() * 5;
@@ -355,7 +356,8 @@ public final class XenoTactics {
         return amount;
     }
     private void learn(int kind) {
-        int was = lesson(kind); hits[kind]++;
+        int was = lesson(kind); hits[kind] += x.tr.has(Traits.T.QUICK_STUDY) ? 2 : 1;                         // the cloned warrior needs to be hurt only once to learn
+        if (lesson(kind) > was && x.tr.has(Traits.T.QUICK_STUDY) && x.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, x.getX(), x.getEyeY() + 0.5, x.getZ(), 24, 0.4, 0.3, 0.4, 0.3);
         if (lesson(kind) > was) for (XenoEntity o : x.level().getEntitiesOfClass(XenoEntity.class, x.getBoundingBox().inflate(16), o -> o != x && x.friendly(o))) o.tac.hits[kind] = Math.max(o.tac.hits[kind], hits[kind] - 2);   // the hive shares what it learns
     }
     /** Called as it dies. True: legs gone but still coming. */
@@ -385,7 +387,7 @@ public final class XenoTactics {
     }
     boolean mayAbduct(LivingEntity p) {
         Caste.Style s = x.caste.style();
-        return XenoConfig.ABDUCTION.get() && (s == Caste.Style.LURKER || s == Caste.Style.PACK) && !x.caste.wild() && x.owner == null && (p instanceof Player || p instanceof AbstractVillager) && p.getHealth() < p.getMaxHealth() * 0.4f
+        return XenoConfig.ABDUCTION.get() && (s == Caste.Style.LURKER || s == Caste.Style.PACK || x.caste == Caste.SNATCHER) && !x.caste.wild() && x.owner == null && (p instanceof Player || p instanceof AbstractVillager) && (x.caste == Caste.SNATCHER || p.getHealth() < p.getMaxHealth() * 0.4f)      // a Snatcher does not wait until the prey is weak
                 && !p.hasEffect(XenomorphMod.EMBRYO.get()) && pinnable(p);
     }
     /** Situational moves any fitting body may use, on top of the caste's own list. */

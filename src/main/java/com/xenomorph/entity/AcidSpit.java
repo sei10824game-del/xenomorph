@@ -26,6 +26,9 @@ public class AcidSpit extends ThrowableProjectile {
         super.tick();
         if (level().isClientSide) level().addParticle(plasma ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 0, 0, 0);
         if (tickCount > 80) discard();
+        if (!level().isClientSide && tickCount > 2 && getOwner() instanceof XenoEntity o && o.tr.has(Traits.T.HOMING) && o.getTarget() != null && o.getTarget().isAlive()) {       // heat-seeking spikes bend toward the prey
+            var v = getDeltaMovement(); setDeltaMovement(v.normalize().lerp(o.getTarget().getEyePosition().subtract(position()).normalize(), 0.24).normalize().scale(v.length())); hasImpulse = true;
+        }
     }
     @Override protected void onHitEntity(EntityHitResult r) {
         if (r.getEntity() instanceof LivingEntity e && (getOwner() instanceof XenoEntity o ? !o.friendly(e) : getOwner() instanceof HunterEntity ? !(e instanceof HunterEntity) : !XenoEntity.isXeno(e))) {
@@ -55,6 +58,9 @@ public class AcidSpit extends ThrowableProjectile {
                 net.minecraft.world.entity.AreaEffectCloud c = new net.minecraft.world.entity.AreaEffectCloud(level(), getX(), getY(), getZ());
                 c.setRadius(2.2f); c.setDuration(80); c.setParticle(ParticleTypes.ITEM_SLIME); c.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
                 level().addFreshEntity(c);
+            } else if (!plasma && getOwner() instanceof XenoEntity o && o.tr.has(Traits.T.ACID_POOL)) {                                   // every shot leaves a corrosive pool behind
+                var c = new net.minecraft.world.entity.AreaEffectCloud(level(), getX(), getY(), getZ()); c.setOwner(o); c.setRadius(1.6f); c.setDuration(150); c.setWaitTime(4); c.setParticle(ParticleTypes.ITEM_SLIME);
+                c.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1)); c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0)); level().addFreshEntity(c);
             }
             discard();
         }

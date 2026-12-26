@@ -30,6 +30,17 @@ Source notes and gaps: `docs/RESEARCH.md`.
 - **Acid breach**: a xeno shut out by a wall bleeds a hole through it. Never touches containers or blast-proof blocks, needs mobGriefing. Config `acidBreach`.
 - **Last stand**: some lose their legs instead of dying and crawl on until they bleed out. Config `lastStandChance` (0.2).
 
+## Signature abilities
+
+Every one of the 124 castes has its own set of traits; no two share the same one. The text is in the Xenopedia and in the spawn egg tooltip (Japanese and English), the table is `TABLE` in `entity/Traits.java`. A few examples:
+
+- **Defence**: Crusher shrugs off shots from the front, Rhino is immune to shots and fire but not to cold, Armored loses five plates one by one, Xenoborg carries a recharging energy shield, Praetorians take part of the blows meant for their queen.
+- **Offence**: Drone and Lurker stab from behind, Reaper finishes off the weak, Spiker's and Xenoborg's shots home in, Giant Burster and Lion-worm tunnel under their prey, Brute, Crusher, King and Wraith break through soft walls.
+- **Death**: Carrier spills its facehuggers, Multiburster splits into larvae, Necromorph gets up again unless an axe finishes it, Hulk unless it burns, Terminator goes on as a bare endoskeleton, the Cloned Queen gives birth to the Newborn.
+- **Hive life**: Worker mends and glues, Predalien collects trophies, Biodrone turns victims into eggs, Larva moults into a Drone, Ultramorph keeps growing, Infectoid picks up weapons.
+
+Config: `signatureAbilities` (all of the above on/off), `smashWalls` (breaking walls; also needs mobGriefing).
+
 ## Art pipeline
 - `client/Sculpt.java` turns the animated part rig into skin: boxes become tapered hulls, claws, teeth and tubes (the kind is the box's `texOffs` u), bodies, limbs, skulls, crests and wings are free-form lofts from `XenoModel.lofts()`. Three levels of detail, picked by distance and by how many creatures share the frame.
 - `tools/bake/bake.sh all|small|<caste id>...` repaints the skins: `tools/dev/Bake.java` writes position / normal / ambient-occlusion buffers per texel, `tools/bake/paint.py` paints anatomy from them with the caste's colours in `palettes.json`. **Any change to the geometry moves the atlas, so re-run it.** `tools/bake/items.py <textures dir>` draws the item icons and the resin block.

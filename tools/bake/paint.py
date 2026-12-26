@@ -159,6 +159,11 @@ def paint(cid, gdir):
     over(horn, np.clip(hornc, 0, 235), ss(.25, .95, v) * .85)
     over(inner & (K != TOOTH), np.array((132, 92, 96.)) * (.55 + .5 * V[:, None]) if m != 'metal' else np.array((150, 152, 160.)) * V[:, None], .8)
     lips = np.isin(K, [FACE, JAW]); over((K == JAW) & (up > .7) | (K == FACE) & (up < -.7), np.array((74, 30, 36.)) * (.7 + .6 * V[:, None]), .8)       # mouth lining
+    # ---- organs only a few castes carry: riders, armour plates, arm blades, machine parts
+    k_ = .55 + .6 * V[:, None]; over(on(lambda p: '/hug' in p), np.array((188, 160, 124.)) * k_, .92)
+    over(on(lambda p: '/plate' in p), np.array((186, 170, 136.) if cid == 'jockey_xeno' else (150, 158, 172.)) * k_, .88)
+    over(on(lambda p: '/frame' in p), np.array((178, 184, 194.)) * k_, .95); over(on(lambda p: '/cannon' in p), np.array((74, 78, 88.)) * k_, .9)
+    over(arm & (K == BLADE), np.array((210, 214, 218.)), ss(.13, .02, np.minimum(np.abs(u - .25), np.abs(u - .75))) * .85)
     cap = np.isin(K, [TUBE]) & tube & (v > .93); over(cap, np.array((6, 6, 7.)), .9)                       # hoses end in dark openings
     over(K == SOCKET, np.array((14, 8, 8.)), .9)
     over(K == ROPE, col * (.75 + .5 * groove(sv / 1.3, .4)[:, None]))

@@ -43,9 +43,11 @@ public class XenoEntity extends Monster {
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PINNED = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // id of the victim lying under us, -1 = none
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SIG = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // state of the caste's signature: plates left, shield charge, growth stage, second life...
 
     public final Caste caste;
     public final XenoTactics tac = new XenoTactics(this);
+    public final Traits tr = new Traits(this);
     public int attackTick;
     public float climbAmt, climbAmtO, hangAmt, hangAmtO;     // client-side eased 0..1 blends for the wall / ceiling poses
     public float bipedAmt, bipedAmtO;          // client-side blended stance 0=quad 1=biped
@@ -100,6 +102,7 @@ public class XenoEntity extends Monster {
         entityData.define(CLIMB, false);
         entityData.define(HANG, false);
         entityData.define(VET, 0);
+        entityData.define(SIG, 0);
     }
     public XenoTactics.Move move() { return XenoTactics.Move.values()[entityData.get(MOVE)]; }
     void setMove(XenoTactics.Move m) { entityData.set(MOVE, m.ordinal()); }
@@ -111,6 +114,10 @@ public class XenoEntity extends Monster {
     /** Individual look seed in [0,1): stable per entity (UUID), identical on client and server. */
     public float seed() { long h = getUUID().getLeastSignificantBits() * 0x9E3779B97F4A7C15L ^ getUUID().getMostSignificantBits(); h ^= h >>> 29; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 32; return (h & 0xFFFFFF) / (float) 0x1000000; }
     public int veteran() { return entityData.get(VET); }
+    public int sig() { return entityData.get(SIG); }
+    public void setSig(int v) { entityData.set(SIG, v); }
+    /** Growth of the castes that keep growing in battle (Ultramorph): +5% size per stage. */
+    public float growth() { return caste == Caste.ULTRAMORPH ? 1 + 0.05f * sig() : 1; }
     /** > 0 for the fleeting copies shed by CLONE_SPLIT: frail, drop nothing, vanish when the timer runs out. */
     public int cloneTicks, shellTicks;
     public float beamYaw, beamPitch;   // Godzilla-morph acid beam aim
@@ -141,7 +148,7 @@ public class XenoEntity extends Monster {
     @Override public boolean canBreatheUnderwater() { return true; }                       // they do without air altogether
     @Override public boolean isPushedByFluid() { return !(caste != null && caste.aquatic()); }
     @Override public boolean onClimbable() { return isClimbing(); }
-    @Override public boolean isImmobile() { return isHanging() || move() == XenoTactics.Move.AMBUSH || super.isImmobile(); }
+    @Override public boolean isImmobile() { return isHanging() || tr != null && tr.burrowing() || move() == XenoTactics.Move.AMBUSH || super.isImmobile(); }
     @Override public boolean causeFallDamage(float f, float m, DamageSource s) { return false; }
 
     /** Cling to a ceiling above (dark places only, called from idle AI). */
@@ -199,10 +206,10 @@ public class XenoEntity extends Monster {
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (key == ATTACK) attackTick = 0;
-        if (key == BIPED || key == MOVE) refreshDimensions();
+        if (key == BIPED || key == MOVE || key == SIG) refreshDimensions();
     }
     @Override public EntityDimensions getDimensions(Pose pose) {
-        EntityDimensions d = super.getDimensions(pose);
+        EntityDimensions d = super.getDimensions(pose); if (caste == Caste.ULTRAMORPH) d = d.scale(growth());
         if (move() == XenoTactics.Move.CRAWL || move() == XenoTactics.Move.MAIMED) return EntityDimensions.scalable(d.width, Math.min(d.height * 0.55f, move() == XenoTactics.Move.CRAWL ? 0.9f : d.height * 0.4f));
         return isBiped() ? d : EntityDimensions.scalable(d.width, d.height * 0.55f);
     }
@@ -234,7 +241,7 @@ public class XenoEntity extends Monster {
     /** Same hive, or a host carrying an embryo (the hive needs it alive until the chestburster emerges). */
     /** Tamed minions (Minion Egg): fight for their owner, only against hostile monsters. */
     public java.util.UUID owner;
-    @Override public boolean canAttack(LivingEntity t) { return super.canAttack(t) && (owner == null || (t instanceof net.minecraft.world.entity.monster.Enemy && !isXeno(t))); }
+    @Override public boolean canAttack(LivingEntity t) { return super.canAttack(t) && tr.notices(t) && (owner == null || (t instanceof net.minecraft.world.entity.monster.Enemy && !isXeno(t))); }
     public boolean friendly(Entity e) { return (owner != null && e.getUUID().equals(owner)) || faction(e) == faction(this) || (e instanceof LivingEntity l && (l.hasEffect((caste.red() ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get()) || (!caste.red() && l.hasEffect(XenomorphMod.PRAETO_EMBRYO.get())))); }
 
     public static boolean isXeno(Entity e) {
@@ -353,6 +360,7 @@ public class XenoEntity extends Monster {
             if (random.nextInt(3) == 0 && level().getMaxLocalRawBrightness(blockPosition()) < 8) tryHang();
         }
         if (!isNoAi()) tac.tick();
+        tr.tick(); if (isRemoved()) return;
         if (caste.attacks.contains(Attack.LAY) && getTarget() != null && --cmdT <= 0 && level() instanceof ServerLevel qs) {         // queen's orders: screech to send the brood at her prey, or rally it to her side when hurt
             cmdT = 160;
             boolean hurt = getHealth() < getMaxHealth() * 0.45f;
@@ -371,7 +379,7 @@ public class XenoEntity extends Monster {
                 gs.addFreshEntity(f); gs.sendParticles(ParticleTypes.ITEM_SLIME, tail.x, getY() + 0.5, tail.z, 8, 0.3, 0.2, 0.3, 0.05); playSound(SoundEvents.SLIME_SQUISH, 1.5f, 0.6f);
             }
         }
-        if (caste.aquatic() && !isInWaterOrBubble() && tickCount % 20 == 0) hurt(damageSources().dryOut(), 1f);   // out of water they dry out
+        if (caste.aquatic() && !tr.has(Traits.T.AMPHIBIOUS) && !isInWaterOrBubble() && tickCount % 20 == 0) hurt(damageSources().dryOut(), 1f);   // out of water they dry out
         if (caste == Caste.BLAZE_XENO) { float max = 90; if (shieldHp < max && ++shieldIdle > 120 && tickCount % 10 == 0) shieldHp = Math.min(max, shieldHp + 6); }
         if (cloneTicks > 0 && --cloneTicks == 0) { if (level() instanceof ServerLevel cl) cl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1, getZ(), 25, 0.3, 0.8, 0.3, 0.3); discard(); return; }
         if (owner != null && getTarget() == null && attack() == Attack.NONE && tickCount % 10 == 0 && level() instanceof ServerLevel os && os.getPlayerByUUID(owner) != null && distanceToSqr(os.getPlayerByUUID(owner)) > 36) {
@@ -467,19 +475,13 @@ public class XenoEntity extends Monster {
         if (t == null || !t.isAlive() || friendly(t)) return false;
         if (distanceTo(t) > reach + t.getBbWidth() * 0.5) return false;
         if (caste == Caste.KING && t instanceof XenoEntity q && q.caste.attacks.contains(Attack.LAY)) mult *= 1.6f;   // built to kill queens
-        mult *= terrainMult(this, t) * tac.edge();
+        mult *= terrainMult(this, t) * tac.edge() * tr.edge(t);
         boolean ok = t.hurt(damageSources().mobAttack(this), caste.dmg * (float) XenoConfig.dmg() * mult);
         if (ok && !t.isAlive() && ++kills % 3 == 0 && veteran() < 3) { entityData.set(VET, veteran() + 1); if (level() instanceof ServerLevel vs) vs.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 4, 0.3, 0.2, 0.3, 0); }   // a hardened veteran
-        tac.struck(ok, t);
+        tac.struck(ok, t); if (ok) tr.hit(t, caste.dmg * (float) XenoConfig.dmg() * mult); else if (t.isBlocking()) tr.blocked(t, caste.dmg * mult);
         float wt = caste.weight();
         if (ok && t instanceof net.minecraft.world.entity.npc.AbstractVillager v && !caste.red() && faction(this) != 8 && v.getHealth() < v.getMaxHealth() * 0.35f
                 && !v.hasEffect(XenomorphMod.EMBRYO.get()) && !v.hasEffect(XenomorphMod.RED_EMBRYO.get())) cocoon(v);   // captured, not killed: the hive needs hosts
-        if (ok) switch (caste) {
-            case VAMPIRIC_QUEEN -> heal(caste.dmg * 0.6f);
-            case IRRADIATED -> { t.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0)); t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0)); }
-            case SCORCHED -> t.setSecondsOnFire(5);
-            default -> {}
-        }
         if (ok && caste == Caste.TRUE_KING) heal(3f);                                  // feeding speeds its regeneration
         if (ok && kb > 0) { kb *= wt; Vec3 d = t.position().subtract(position()).multiply(1, 0, 1).normalize(); if (onLedge(t, d)) kb = Math.max(kb, 0.5) * 1.8; t.push(d.x * kb, 0.25 * kb, d.z * kb); t.hurtMarked = true; }
         if (ok && wt >= 1.4f && level() instanceof ServerLevel sl) {          // heavy hitters crack the ground and thud
@@ -689,7 +691,7 @@ public class XenoEntity extends Monster {
                 if (t == a.hit) {
                     playSound(SoundEvents.GENERIC_EXPLODE, 2f, 0.9f);
                     if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.6, getZ(), 1, 0, 0, 0, 0);
-                    for (LivingEntity e : around(5.5)) { strike(e, 1.5f, 8, 1.2); }
+                    for (LivingEntity e : around(5.5 * tr.blast())) { strike(e, 1.5f, 10, 1.2); }
                     kill();
                 }
             }
@@ -765,7 +767,7 @@ public class XenoEntity extends Monster {
     }
     void launch(LivingEntity e, double up, double fw) { Vec3 f = fwd(); e.setDeltaMovement(f.x * fw, up, f.z * fw); e.hurtMarked = true; }
     void dust(double x, double y, double z, int n) { if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, x, y + 0.5, z, n, 0.5, 0.3, 0.5, 0.05); }
-    private void spitAt(LivingEntity t, float speed, float inacc, boolean splash) { spitAt(t, speed, inacc, splash, false); }
+    void spitAt(LivingEntity t, float speed, float inacc, boolean splash) { spitAt(t, speed, inacc, splash, false); }
     private void spitAt(LivingEntity t, float speed, float inacc, boolean splash, boolean plasma) {
         AcidSpit s = new AcidSpit(level(), this, caste.dmg * 0.8f); s.splash = splash; s.plasma = plasma;
         Vec3 e = position().add(0, getEyeHeight(), 0).add(fwd().scale(0.8 * caste.scale)); s.setPos(e);
@@ -911,7 +913,7 @@ public class XenoEntity extends Monster {
     // ---------- acid blood ----------
     private float blow;
     @Override public boolean hurt(DamageSource src, float amount) {
-        if (!level().isClientSide && !isInvulnerableTo(src) && isAlive()) { amount = tac.absorb(src, amount); if (amount < 0) return false; blow = amount; }
+        if (!level().isClientSide && !isInvulnerableTo(src) && isAlive()) { amount = tac.absorb(src, amount); if (amount >= 0 && invulnerableTime <= 10) amount = tr.absorb(src, amount); if (amount < 0) return false; blow = amount; }
         if (caste == Caste.SHULKER_XENO && shellTicks > 0) { amount *= 0.1f; playSound(SoundEvents.SHULKER_HURT_CLOSED, 1f, 1f); }               // shell shut: almost nothing gets through
         if (caste == Caste.BLAZE_XENO && shieldHp > 0 && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {   // orbiting blaze shields soak damage first, one layer at a time
             float before = shieldHp; shieldHp -= amount; shieldIdle = 0; playSound(SoundEvents.GLASS_BREAK, 0.8f, 1.5f);
@@ -929,8 +931,8 @@ public class XenoEntity extends Monster {
                 if (randomTeleport(nx, getY() + random.nextInt(3) - 1, nz, false)) { playSound(SoundEvents.ENDERMAN_TELEPORT, 1f, 0.6f); return false; }
             }
         }
-        if (caste == Caste.BULL_ALIEN && src.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) amount *= 2.5f;          // Bull Aliens cannot take heat
         boolean r = super.hurt(src, amount);
+        if (r) tr.wounded(src, amount);
         if (r && level() instanceof ServerLevel sl) {                                    // acid blood sprays out of the wound, away from the attacker
             Vec3 dir = src.getEntity() != null ? position().subtract(src.getEntity().position()).normalize() : new Vec3(0, 0.3, 0);
             int n = Mth.clamp((int) (amount * 1.5f) + 3, 3, 24);
@@ -952,7 +954,7 @@ public class XenoEntity extends Monster {
         if (e instanceof XenoEntity x && x.caste.kSeries()) return;                       // K-series: acid immunity
         int suit = XenoArmor.pieces(e);                                                   // acid-neutralizing suit: 25% per piece, full set immune
         if (suit >= 4) return;
-        dmg *= (4 - suit) / 4f;
+        dmg *= (4 - suit) / 4f * tr.blood();
         e.hurt(damageSources().magic(), dmg);
         playSound(XenomorphMod.SIZZLE.get(), 0.8f, 1f);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ITEM_SLIME, e.getX(), e.getY() + 1, e.getZ(), 8, 0.3, 0.4, 0.3, 0.05);
@@ -993,12 +995,13 @@ public class XenoEntity extends Monster {
     }
 
     @Override public void die(DamageSource src) {
-        if (!level().isClientSide && tac.lastStand(src, blow)) return;
+        if (!level().isClientSide && (tr.cheats(src) || tac.lastStand(src, blow))) return;
         super.die(src);
+        tr.dead(src);
         releaseHeld(false);
         if (!level().isClientSide) {
             boolean big = caste == Caste.BOILER || caste == Caste.BURSTER;
-            for (LivingEntity e : around(big ? 5.0 : 2.6)) acidBurn(e, big ? 6 : caste.red() && faction(e) == 1 ? 9 : 3);
+            for (LivingEntity e : around(big ? 5.0 * tr.blast() : 2.6)) acidBurn(e, big ? 6 : caste.red() && faction(e) == 1 ? 9 : 3);
             if (level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + 0.5, getZ(), 40, 0.8, 0.4, 0.8, 0.1);
                 var pool = new net.minecraft.world.entity.AreaEffectCloud(level(), getX(), getY(), getZ());      // acid puddle left behind
@@ -1013,12 +1016,14 @@ public class XenoEntity extends Monster {
     @Override protected SoundEvent getHurtSound(DamageSource s) { int v = caste.voice(); return v == 0 ? XenomorphMod.HURT.get() : XenomorphMod.VOICES[v][1].get(); }
     @Override protected SoundEvent getDeathSound() { int v = caste.voice(); return v == 0 ? XenomorphMod.DEATH.get() : XenomorphMod.VOICES[v][2].get(); }
     @Override public float getVoicePitch() { return Mth.clamp(1.25f / (float) Math.pow(Math.max(0.6f, caste.scale), 0.55) + (random.nextFloat() - 0.5f) * 0.12f, 0.6f, 1.5f); }
-    @Override protected void playStepSound(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { { float w = caste.weight(); if (w >= 1.5f) { playSound(SoundEvents.IRON_GOLEM_STEP, 0.6f * w, 0.5f); if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 3, 0.5, 0.05, 0.5, 0.02); } else playSound(SoundEvents.SPIDER_STEP, 0.25f * w, 0.6f); } }
+    @Override protected void playStepSound(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { if (!tr.has(Traits.T.SILENT)) { float w = caste.weight(); if (w >= 1.5f) { playSound(SoundEvents.IRON_GOLEM_STEP, 0.6f * w, 0.5f); if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 3, 0.5, 0.05, 0.5, 0.02); } else playSound(SoundEvents.SPIDER_STEP, 0.25f * w, 0.6f); } }
     @Override public boolean canBeAffected(MobEffectInstance i) {
         var e = i.getEffect();
-        return e != MobEffects.POISON && e != MobEffects.WITHER && e != MobEffects.CONFUSION && e != MobEffects.HUNGER && super.canBeAffected(i);
+        return e != MobEffects.POISON && e != MobEffects.WITHER && e != MobEffects.CONFUSION && e != MobEffects.HUNGER && !(e == MobEffects.MOVEMENT_SLOWDOWN && tr != null && tr.has(Traits.T.UNSTOPPABLE)) && super.canBeAffected(i);
     }
+    @Override public void knockback(double k, double dx, double dz) { if (!tr.has(Traits.T.UNSTOPPABLE)) super.knockback(k, dx, dz); }
+    @Override public boolean killedEntity(ServerLevel sl, LivingEntity e) { boolean r = super.killedEntity(sl, e); tr.kill(e); return r; }
 
-    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); tag.putIntArray("Wounds", tac.hits); if (move() == XenoTactics.Move.MAIMED) tag.putBoolean("Maimed", true); if (owner != null) tag.putUUID("Owner", owner); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); if (tag.getIntArray("Wounds").length == 4) tac.hits = tag.getIntArray("Wounds"); if (caste.flyer()) setNoGravity(false); if (tag.getBoolean("Maimed")) tac.maimed(); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); tag.putIntArray("Wounds", tac.hits); tr.save(tag); if (move() == XenoTactics.Move.MAIMED) tag.putBoolean("Maimed", true); if (owner != null) tag.putUUID("Owner", owner); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); tr.load(tag); if (tag.getIntArray("Wounds").length == 4) tac.hits = tag.getIntArray("Wounds"); if (caste.flyer()) setNoGravity(false); if (tag.getBoolean("Maimed")) tac.maimed(); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
 }

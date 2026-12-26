@@ -13,7 +13,7 @@ public final class XenoConfig {
     public static double hiveFreq() { return switch (PRESET.get().toLowerCase()) { case "easy" -> 0.5; case "nightmare" -> 2.0; default -> 1.0; }; }
     public static final ForgeConfigSpec.BooleanValue ACID_DAMAGES_ARMOR, ENABLE_CEILING_AMBUSH;
     public static final ForgeConfigSpec.DoubleValue DAMAGE_MULTIPLIER;
-    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, LABS, ACID_MELT, ABDUCTION, ACID_BREACH;
+    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, LABS, ACID_MELT, ABDUCTION, ACID_BREACH, SIGNATURES, SMASH_WALLS;
     public static final ForgeConfigSpec.DoubleValue LAST_STAND;
 
     static {
@@ -30,6 +30,8 @@ public final class XenoConfig {
         ACID_MELT = b.comment("The Godzilla-morph's acid beam dissolves blocks where it lands (also needs the mobGriefing game rule).").define("acidMelt", true);
         ABDUCTION = b.comment("Xenos drag badly wounded players and villagers to a hive within 64 blocks and wall them in with resin. Fight back, tap sneak or have a friend hurt the captor to get free.").define("abduction", true);
         ACID_BREACH = b.comment("Xenos shut out by a wall or door may wound themselves and let their acid eat a hole through it (also needs the mobGriefing game rule; never touches containers).").define("acidBreach", true);
+        SIGNATURES = b.comment("Every caste has its own signature ability (see the Xenopedia or the spawn egg tooltip). Turn off for plain claws and teeth.").define("signatureAbilities", true);
+        SMASH_WALLS = b.comment("Kings, Brutes, Crushers and Wraiths break through thin or soft blocks in their way (also needs the mobGriefing game rule; never touches containers).").define("smashWalls", true);
         LAST_STAND = b.comment("Chance that a slain xeno (max 160 hp) loses its legs instead and drags itself on for a few seconds. 0 = never.").defineInRange("lastStandChance", 0.2, 0.0, 1.0);
         SPEC = b.build();
     }
