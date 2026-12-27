@@ -30,7 +30,7 @@ public class EmbryoEffect extends MobEffect {
         }
         ChestbursterEntity b = XenomorphMod.BURSTER.get().create(sl);
         if (b != null) {
-            b.form = praeto ? Caste.STALKER : red ? (host.getMaxHealth() >= 40 ? Caste.RED_QUEEN_MOTHER : host.getRandom().nextBoolean() ? Caste.RED_WARRIOR : Caste.RED_DRONE) : host instanceof HunterEntity h ? (h.kind == HunterEntity.Kind.PREDATOR ? (host.getRandom().nextInt(4) == 0 ? Caste.BERSERKER : Caste.PREDALIEN) : (host.getRandom().nextInt(4) == 0 ? Caste.ULTRAMORPH : Caste.DEACON)) : hostForm(host);
+            b.form = amp > 0 && !red && !praeto ? kForm(host) : praeto ? Caste.STALKER : red ? (host.getMaxHealth() >= 40 ? Caste.RED_QUEEN_MOTHER : host.getRandom().nextBoolean() ? Caste.RED_WARRIOR : Caste.RED_DRONE) : host instanceof HunterEntity h ? (h.kind == HunterEntity.Kind.PREDATOR ? (host.getRandom().nextInt(4) == 0 ? Caste.BERSERKER : Caste.PREDALIEN) : (host.getRandom().nextInt(4) == 0 ? Caste.ULTRAMORPH : Caste.DEACON)) : hostForm(host);
             b.moveTo(host.getX(), host.getY() + host.getBbHeight() * 0.6, host.getZ(), host.getYRot(), 0);
             sl.addFreshEntity(b);
         }
@@ -39,6 +39,9 @@ public class EmbryoEffect extends MobEffect {
         host.playSound(SoundEvents.RAVAGER_ROAR, 1.5f, 1.8f);
         host.kill();
     }
+
+    /** K-Series embryo (amplifier 1 of the ordinary one): the lab strain knows only its own few castes. */
+    static Caste kForm(LivingEntity h) { return h instanceof net.minecraft.world.entity.animal.Animal ? Caste.K_RUNNER : h.getMaxHealth() >= 60 ? Caste.K_RAVAGER : h.getRandom().nextInt(6) == 0 ? Caste.K_CARRIER : Caste.K_DRONE; }
 
     /** DNA reflex: the burster inherits traits of the host species. */
     static Caste hostForm(LivingEntity h) {

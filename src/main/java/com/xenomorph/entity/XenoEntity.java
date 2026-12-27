@@ -235,6 +235,7 @@ public class XenoEntity extends Monster {
         if (e instanceof XenoEntity x) return x.caste.red() ? 7 : x.caste == Caste.KING ? 8 : x.caste == Caste.CLONE_XENOMORPH || x.caste.cloneStrain() ? 9 : x.caste == Caste.WHITE_HYBRID || x.caste == Caste.WHITE_KING ? 10 : x.caste == Caste.NEWBORN ? 12 : x.caste.kSeries() ? 11 : x.caste == Caste.PROTOMORPH ? 4 : x.caste == Caste.DEACON ? 5 : x.caste == Caste.NEOMORPH || x.caste == Caste.BLOODBURSTER ? 6 : x.caste.id.startsWith("pathogen") || x.caste == Caste.HARBINGER || x.caste == Caste.THRASHER || x.caste == Caste.GOREBURSTER ? 2 : 1;   // black-goo lineage vs classic hive
         if (e instanceof HunterEntity) return 3;
         if (e instanceof FacehuggerEntity f && (f.variant() == 1 || f.variant() == 2)) return 7;
+        if (e instanceof FacehuggerEntity f && f.variant() == 6 || e instanceof ChestbursterEntity k && k.form.kSeries()) return 11;
         if (e instanceof ChestbursterEntity b && b.form.red()) return 7;
         return isXeno(e) ? 1 : 0;
     }
@@ -268,7 +269,9 @@ public class XenoEntity extends Monster {
         entityData.set(ATTACK, 0);
         cooldown = (int) ((8 + random.nextInt(14)) * (1 - 0.7f * caste.ferocity()) * (0.7f + 0.3f * caste.weight()));
     }
-    public boolean ready(Attack a) { return lockout.getOrDefault(a, 0) <= 0; }
+    public boolean ready(Attack a) { return lockout.getOrDefault(a, 0) <= 0 && tr.allows(a); }
+    /** Variant of the facehuggers this body carries. */
+    int huggerKind() { return caste.kSeries() ? 6 : 0; }
     public double reach() { return 2.6 * Math.max(1, caste.scale * 0.9); }
 
     // client-side pose state: eased weight per Move, sideways / backward gait, pitch along the flight path, and the last drawn pose for cross-fades
@@ -444,7 +447,7 @@ public class XenoEntity extends Monster {
     /** Wraps a badly hurt villager in resin and implants it. */
     private void cocoon(net.minecraft.world.entity.npc.AbstractVillager v) {
         v.setNoAi(true); v.setHealth(Math.max(v.getHealth(), 4f));
-        v.addEffect(new MobEffectInstance(XenomorphMod.EMBRYO.get(), 1800 + random.nextInt(1200), 0, false, false));
+        v.addEffect(new MobEffectInstance(XenomorphMod.EMBRYO.get(), 1800 + random.nextInt(1200), caste.kSeries() ? 1 : 0, false, false));
         BlockPos b = v.blockPosition();
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 1; dy++) {
             BlockPos q = b.offset(dx, dy, dz);
@@ -480,7 +483,7 @@ public class XenoEntity extends Monster {
         if (ok && !t.isAlive() && ++kills % 3 == 0 && veteran() < 3) { entityData.set(VET, veteran() + 1); if (level() instanceof ServerLevel vs) vs.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 4, 0.3, 0.2, 0.3, 0); }   // a hardened veteran
         tac.struck(ok, t); if (ok) tr.hit(t, caste.dmg * (float) XenoConfig.dmg() * mult); else if (t.isBlocking()) tr.blocked(t, caste.dmg * mult);
         float wt = caste.weight();
-        if (ok && t instanceof net.minecraft.world.entity.npc.AbstractVillager v && !caste.red() && faction(this) != 8 && v.getHealth() < v.getMaxHealth() * 0.35f
+        if (ok && t instanceof net.minecraft.world.entity.npc.AbstractVillager v && !caste.red() && faction(this) != 8 && !tr.has(Traits.T.BEHEAD) && v.getHealth() < v.getMaxHealth() * 0.35f
                 && !v.hasEffect(XenomorphMod.EMBRYO.get()) && !v.hasEffect(XenomorphMod.RED_EMBRYO.get())) cocoon(v);   // captured, not killed: the hive needs hosts
         if (ok && caste == Caste.TRUE_KING) heal(3f);                                  // feeding speeds its regeneration
         if (ok && kb > 0) { kb *= wt; Vec3 d = t.position().subtract(position()).multiply(1, 0, 1).normalize(); if (onLedge(t, d)) kb = Math.max(kb, 0.5) * 1.8; t.push(d.x * kb, 0.25 * kb, d.z * kb); t.hurtMarked = true; }
@@ -588,7 +591,7 @@ public class XenoEntity extends Monster {
             case LAY -> {
                 if (t == a.hit && level() instanceof ServerLevel sl) {
                     XenoEggEntity egg = XenomorphMod.EGG.get().create(sl);
-                    if (egg != null) { Vec3 p = position().subtract(fwd().scale(2.2)); egg.moveTo(p.x, getY(), p.z, random.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
+                    if (egg != null) { egg.setStrain(caste.red() ? 1 : caste.kSeries() ? 2 : 0); Vec3 p = position().subtract(fwd().scale(2.2)); egg.moveTo(p.x, getY(), p.z, random.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
                 }
             }
             case BLADE_FLURRY -> {
@@ -712,13 +715,13 @@ public class XenoEntity extends Monster {
                 }
             }
             case FACE_TOSS -> {
-                if ((t == 14 || t == 22) && target != null && level() instanceof ServerLevel sl && level().getEntitiesOfClass(FacehuggerEntity.class, getBoundingBox().inflate(16)).size() < 8) {
+                if ((t == 14 || t == 22) && target != null && tr.allows(a) && level() instanceof ServerLevel sl && level().getEntitiesOfClass(FacehuggerEntity.class, getBoundingBox().inflate(16)).size() < 8) {
                     FacehuggerEntity f = XenomorphMod.FACEHUGGER.get().create(sl);
                     if (f != null) {
                         Vec3 p = position().add(fwd().scale(0.6 * caste.scale)).add(0, getBbHeight() * 0.55, 0);
                         f.moveTo(p.x, p.y, p.z, getYRot(), 0);
                         Vec3 d = target.position().add(0, target.getBbHeight() * 0.7, 0).subtract(p).normalize();
-                        f.setDeltaMovement(d.x * 0.9, d.y * 0.9 + 0.3, d.z * 0.9); f.leapNow(); f.setTarget(target); sl.addFreshEntity(f);
+                        f.setDeltaMovement(d.x * 0.9, d.y * 0.9 + 0.3, d.z * 0.9); f.leapNow(); f.setVariant(huggerKind()); f.setTarget(target); sl.addFreshEntity(f); if (tr.has(Traits.T.LAUNCH_SPINES)) setSig(sig() - 1);
                         playSound(SoundEvents.SLIME_SQUISH, 1.2f, 0.8f);
                     }
                 }
@@ -748,7 +751,7 @@ public class XenoEntity extends Monster {
     }
     private Caste[] brood() {
         return switch (caste) {
-            case K_QUEEN -> new Caste[]{Caste.K_DRONE, Caste.K_DRONE, Caste.K_WARRIOR, Caste.K_PRAETORIAN};
+            case K_QUEEN -> new Caste[]{Caste.K_DRONE, Caste.K_RUNNER, Caste.K_RUNNER, Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_RAVAGER};
             case CLONE_QUEEN -> new Caste[]{Caste.CLONE_XENOMORPH, Caste.CLONE_XENOMORPH, Caste.CLONE_WARRIOR, Caste.CLONE_PRAETORIAN};
             case PREDALIEN_QUEEN -> new Caste[]{Caste.PREDALIEN, Caste.PREDALIEN, Caste.WARRIOR};
             case DOG_QUEEN -> new Caste[]{Caste.RUNNER, Caste.RUNNER, Caste.SENTINEL};

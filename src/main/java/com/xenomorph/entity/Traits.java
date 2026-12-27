@@ -53,7 +53,7 @@ public final class Traits {
         // hunting
         BACKSTAB, CAMO, DARK_VEIL, PHASE, BLUR, SILENT, BLOOD_SCENT, ECHO, BLIND, GAZE, TELEPATHY, SONAR, SONIC, DEAFEN, FEAR, CHEST_BEAT,
         // striking
-        MOMENTUM, SHRED, WOUNDED_FURY, NEUROTOXIN, VENOM, STING, PARALYZE, STUN, SHIELD_BREAKER, BLEED, MAUL, CONSTRICT, DISARM, BLOOD_FRENZY, HARVEST, BIG_GAME, FAST_IMPLANT, GORE, GOO, WITHER_TOUCH, DESICCATE, FROSTBITE, DRAIN, LIFESTEAL, MARK, SHIFT,
+        MOMENTUM, SHRED, WOUNDED_FURY, NEUROTOXIN, VENOM, STING, PARALYZE, STUN, SHIELD_BREAKER, BLEED, MAUL, CONSTRICT, DISARM, BLOOD_FRENZY, HARVEST, BIG_GAME, FAST_IMPLANT, GORE, GOO, WITHER_TOUCH, DESICCATE, FROSTBITE, DRAIN, LIFESTEAL, MARK, SHIFT, BEHEAD, HIVE_WAR,
         // moving
         SPRING, CHAIN_CHARGE, WRECKER, UNSTOPPABLE, RELENTLESS, BURROW, KEEP_RANGE, SKITTISH, FLIGHT, AMPHIBIOUS, AQUA_POWER, WALL_SPIT,
         // enduring
@@ -61,7 +61,7 @@ public final class Traits {
         // hive
         MEND, RESIN_HEAL, RESIN_ROOT, PACK_BOND, BODYGUARD, OATH, BROOD_RAGE, ROYAL_JELLY, HIVE_MIGHT, RALLY, PACK_HOWL, LEADER, SQUAD, DOMINION, VENGEANCE, MARTYR, QUICK_STUDY, BLOODLUST, TROPHY, COOLDOWN_RESET, ASSIMILATE, OVOMORPH, ALOOF, CURIOUS, SCAVENGER, LITTER, MOLT, GROW,
         // dying
-        BROODPOUCH, SYMBIONT, SPORE_BURST, BIG_BLAST, CHAIN_BURST, ACID_GROWTH, FUSE, SPLIT, LIVE_BIRTH, PARASITE_REVIVE, RISE, REASSEMBLE, ENDOSKELETON,
+        BROODPOUCH, LAUNCH_SPINES, SYMBIONT, SPORE_BURST, BIG_BLAST, CHAIN_BURST, ACID_GROWTH, FUSE, SPLIT, LIVE_BIRTH, PARASITE_REVIVE, RISE, REASSEMBLE, ENDOSKELETON,
         // leaving a mark on the ground
         ACID_POOL, HOMING, BLIGHT_TRAIL, HEAT_AURA, RADIATION, QUAKE,
         // mutant lineage, implemented in XenoEntity itself
@@ -85,6 +85,7 @@ public final class Traits {
         put(Caste.TRUE_KING, T.DOMINION, T.PHEROMONE);               put(Caste.CLONE_XENOMORPH, T.CUNNING);                      put(Caste.WHITE_HYBRID, T.MARK);
         put(Caste.WHITE_KING, T.RALLY);                              put(Caste.K_WARRIOR, T.HARDSHELL);                          put(Caste.K_FATALIS, T.UNSTOPPABLE, T.COOLDOWN_RESET);
         put(Caste.K_DRONE, T.POTENT_BLOOD);                          put(Caste.K_PRAETORIAN, T.SHOCKWAVE);                       put(Caste.K_QUEEN, T.ASSIMILATE);
+        put(Caste.K_RUNNER, T.MOMENTUM, T.HIVE_WAR, T.BLOOD_SCENT);  put(Caste.K_RAVAGER, T.BEHEAD, T.RISE);                     put(Caste.K_CARRIER, T.LAUNCH_SPINES);
         put(Caste.CLONE_WARRIOR, T.QUICK_STUDY);                     put(Caste.CLONE_PRAETORIAN, T.POTENT_BLOOD, T.ACID_POOL);   put(Caste.CLONE_QUEEN, T.LIVE_BIRTH);
         put(Caste.WORKER, T.RESIN_ROOT, T.MEND);                     put(Caste.PALATINE, T.OATH);                                put(Caste.SMASHER, T.SHIELD_BREAKER, T.STUN);
         put(Caste.SPIKER, T.HOMING, T.GUNPROOF, T.BLUNT_WEAK);       put(Caste.WARDEN, T.ACID_NOVA);                             put(Caste.EXPLODER, T.FUSE);
@@ -163,10 +164,14 @@ public final class Traits {
         XenoEntity m = XenomorphMod.XENOS.get(c).get().create(sl()); if (m == null) return null;
         m.moveTo(at.x, at.y, at.z, rnd.nextFloat() * 360, 0); m.owner = x.owner; if (x.isPersistenceRequired()) m.setPersistenceRequired(); m.tr.litter = true; sl().addFreshEntity(m); return m;
     }
+    /** Facehuggers a K-Carrier holds on its launching spines (= SIG). */
+    static final int SPINES = 6;
+    /** False when the attack needs something this body has run out of. */
+    boolean allows(Attack a) { return a != Attack.FACE_TOSS || !has(T.LAUNCH_SPINES) || x.sig() > 0; }
     private void hugger(LivingEntity at) {
         if (x.level().getEntitiesOfClass(FacehuggerEntity.class, x.getBoundingBox().inflate(16)).size() >= 8) return;
         FacehuggerEntity f = XenomorphMod.FACEHUGGER.get().create(sl()); if (f == null) return;
-        f.moveTo(x.getX(), x.getY() + x.getBbHeight() * 0.6, x.getZ(), rnd.nextFloat() * 360, 0);
+        f.setVariant(x.huggerKind()); f.moveTo(x.getX(), x.getY() + x.getBbHeight() * 0.6, x.getZ(), rnd.nextFloat() * 360, 0);
         Vec3 d = at != null ? to(at).scale(0.7) : new Vec3(rnd.nextDouble() - 0.5, 0, rnd.nextDouble() - 0.5);
         f.setDeltaMovement(d.x, 0.45, d.z); if (at != null) { f.leapNow(); f.setTarget(at); } sl().addFreshEntity(f);
     }
@@ -184,7 +189,7 @@ public final class Traits {
 
     // ------------------------------------------------------------------ every tick (server)
     void tick() {
-        if (!spent && x.cloneTicks == 0) { if (has(T.PLATES)) { x.setSig(5); spent = true; } if (has(T.ENERGY_SHIELD)) { x.setSig(60); spent = true; } }
+        if (!spent && x.cloneTicks == 0) { if (has(T.PLATES)) { x.setSig(5); spent = true; } if (has(T.ENERGY_SHIELD)) { x.setSig(60); spent = true; } if (has(T.LAUNCH_SPINES)) { x.setSig(SPINES); spent = true; } }
         if (x.isNoAi() || x.cloneTicks > 0 || !x.isAlive() || !XenoConfig.SIGNATURES.get()) return;
         LivingEntity p = x.getTarget(); if (p != null && !p.isAlive()) p = null;
         boolean idle = x.attack() == Attack.NONE; double v = Math.hypot(x.getX() - x.xo, x.getZ() - x.zo), d = p == null ? 1e9 : x.distanceTo(p);
@@ -305,6 +310,12 @@ public final class Traits {
         if (n > 0) { say(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.6f, 0.6f); fx(ParticleTypes.POOF, 10, 0.6); }
     }
     private void enduring(LivingEntity p) {
+        if (has(T.LAUNCH_SPINES) && x.sig() < SPINES) {                                                              // free facehuggers of its strain climb aboard, the rest it grows itself
+            if (every(300)) { x.setSig(x.sig() + 1); say(SoundEvents.SLIME_SQUISH_SMALL, 1f, 0.7f); }
+            if (x.getTarget() == null && every(10)) for (FacehuggerEntity f : x.level().getEntitiesOfClass(FacehuggerEntity.class, x.getBoundingBox().inflate(10), f -> f.isAlive() && !f.isAttached() && f.getTarget() == null && XenoEntity.faction(f) == XenoEntity.faction(x))) {
+                if (x.sig() < SPINES && f.distanceTo(x) < 1.5 + x.getBbWidth()) { f.discard(); x.setSig(x.sig() + 1); say(XenomorphMod.SKITTER.get(), 1f, 1.3f); } else f.getNavigation().moveTo(x, 1.4);
+            }
+        }
         if (has(T.PLATES)) { if (x.sig() < 5 && quiet > 160 && every(120)) { x.setSig(x.sig() + 1); say(SoundEvents.ARMOR_EQUIP_IRON, 1f, 0.6f); } }
         if (has(T.ENERGY_SHIELD)) { if (x.sig() < 60 && quiet > 100 && every(4)) { if (x.sig() == 0) say(SoundEvents.BEACON_ACTIVATE, 1f, 1.6f); x.setSig(x.sig() + 2); } }
         if (has(T.RESIN_HEAL) && every(20) && x.getHealth() < x.getMaxHealth() && nearResin()) { x.heal(1.5f); fx(ParticleTypes.HAPPY_VILLAGER, 3, 0.5); }
@@ -374,6 +385,7 @@ public final class Traits {
         if (has(T.TROPHY)) m *= 1 + 0.05f * trophies;
         if (has(T.BLOOD_FRENZY) && wounded(t, 0.5f)) m *= 1.35f;
         if (has(T.HARVEST) && t.getHealth() < t.getMaxHealth() * 0.5f) { m *= 1.6f; if (x.level() instanceof ServerLevel) on(t, ParticleTypes.SOUL, 6); }
+        if (has(T.HIVE_WAR) && XenoEntity.isXeno(t) && XenoEntity.faction(t) != XenoEntity.faction(x)) { m *= 1.6f; cut(t); }                                     // bred to wipe out the other strains
         if (has(T.BIG_GAME)) m *= 1 + Mth.clamp((t.getMaxHealth() - 20) / 160, 0, 0.5f);
         if (has(T.HIVE_MIGHT)) m *= 1 + 0.05f * hiveN;
         if (has(T.NIGHT_POWER)) m *= sunlit() ? 0.75f : 1.3f;
@@ -391,6 +403,9 @@ public final class Traits {
         if (has(T.SHRED)) {
             if (t.getArmorValue() > 0) { extra(t, dmg * 0.3f); on(t, ParticleTypes.CRIT, 8); say(SoundEvents.ITEM_BREAK, 0.8f, 0.6f); }
             for (EquipmentSlot s : EquipmentSlot.values()) if (s.getType() == EquipmentSlot.Type.ARMOR && !t.getItemBySlot(s).isEmpty()) t.getItemBySlot(s).hurtAndBreak(5, t, e -> e.broadcastBreakEvent(s));
+        }
+        if (has(T.BEHEAD) && (a == Attack.DOUBLE_CLAW || a == Attack.BLADE_FLURRY || a == Attack.CLAW_L || a == Attack.CLAW_R) && t.isAlive() && t.getMaxHealth() <= 100 && t.getHealth() < t.getMaxHealth() * 0.3f) {     // takes no captives; bosses keep their heads
+            on(t, new DustParticleOptions(new org.joml.Vector3f(0.6f, 0, 0), 1.6f), 30); say(SoundEvents.PLAYER_ATTACK_CRIT, 1.8f, 0.5f); say(SoundEvents.RAVAGER_ROAR, 1.2f, 1.2f); extra(t, t.getMaxHealth() * 20);
         }
         if (has(T.WOUNDED_FURY) && x.caste == Caste.RAVAGER && use(T.WOUNDED_FURY, 30)) say(SoundEvents.RAVAGER_ROAR, 1f, 1.3f);                                  // the Ravager's bark
         if (has(T.NEUROTOXIN)) { var s = t.getEffect(MobEffects.MOVEMENT_SLOWDOWN); int k = s == null ? 0 : Math.min(3, s.getAmplifier() + 1); eff(t, MobEffects.MOVEMENT_SLOWDOWN, 90, k); eff(t, MobEffects.DIG_SLOWDOWN, 90, k); if (k >= 2) eff(t, MobEffects.CONFUSION, 120, 0); on(t, ParticleTypes.WITCH, 6); }
@@ -526,6 +541,7 @@ public final class Traits {
         if (!(x.level() instanceof ServerLevel) || x.cloneTicks > 0 || !XenoConfig.SIGNATURES.get()) return;
         LivingEntity by = src.getEntity() instanceof LivingEntity l && l != x ? l : null; Vec3 at = x.position();
         if (has(T.BROODPOUCH)) { int n = 3 + rnd.nextInt(3); for (int i = 0; i < n; i++) hugger(null); say(SoundEvents.SLIME_SQUISH, 2f, 0.5f); }
+        if (has(T.LAUNCH_SPINES)) { for (int i = x.sig(); i > 0; i--) hugger(null); say(SoundEvents.SLIME_SQUISH, 2f, 0.5f); }
         if (has(T.SPORE_BURST)) { cloud(at, 3.5f, 160, ParticleTypes.SPORE_BLOSSOM_AIR, mei(MobEffects.POISON, 120, 1), mei(MobEffects.CONFUSION, 160, 0), mei(MobEffects.WEAKNESS, 200, 0)); fx(ParticleTypes.SPORE_BLOSSOM_AIR, 80, 1.5); say(SoundEvents.PUFFER_FISH_BLOW_OUT, 2f, 0.5f); }
         if (has(T.ACID_GROWTH)) for (int i = 0; i < 4; i++) cloud(at.add((rnd.nextDouble() - 0.5) * 6, 0, (rnd.nextDouble() - 0.5) * 6), 1.3f, 240, ParticleTypes.ITEM_SLIME, mei(MobEffects.POISON, 60, 1), mei(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
         if (has(T.GORE)) cloud(at, 2.8f, 200, new DustParticleOptions(new org.joml.Vector3f(0.45f, 0, 0), 1.6f), mei(MobEffects.MOVEMENT_SLOWDOWN, 50, 3), mei(MobEffects.JUMP, 50, 250));

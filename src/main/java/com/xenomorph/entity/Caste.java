@@ -42,7 +42,7 @@ public enum Caste {
     BERSERKER  ("berserker", 130, 15, 0.5f, 1.5f, 1, 5, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, SLAM, SCREECH, POUNCE, IMPREGNATE, FRENZY, CHARGE, BLADE_FLURRY, STOMP)),
     // Aliens: Genocide - red strain that wages war on the black hive: kill first, ask never
     RED_DRONE  ("red_drone",  38, 8, .40f, 1.00f, 1, 0, true,  false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, POUNCE, FRENZY, BLADE_FLURRY, DROP_STRIKE)),
-    RED_WARRIOR("red_warrior",58, 10,.41f, 1.10f, 1, 1, true,  false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, POUNCE, FRENZY, CREST_RAM, STOMP, DROP_STRIKE)),
+    RED_WARRIOR("red_warrior",58, 10,.41f, 1.22f, 1, 1, true,  false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, POUNCE, FRENZY, CREST_RAM, STOMP, DROP_STRIKE)),
     RED_QUEEN_MOTHER("red_queen_mother", 380, 22, .27f, 2.4f, 2, 2, true, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, LAY, SUMMON, STOMP, GRAB_SLAM, CREST_RAM, FRENZY)),
     // natural apex caste: beyond even the Queen Mother, pure combat specialist (the "Rogue King" is the id "king")
     TRUE_KING  ("true_king", 700, 30, .34f, 3.2f, 2, 3, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, SUMMON, STOMP, GRAB_SLAM, CHARGE, FRENZY, BLADE_FLURRY, CREST_RAM, HORN_TOSS)),
@@ -55,7 +55,10 @@ public enum Caste {
     K_FATALIS  ("k_fatalis", 170, 20, .40f, 1.5f, 1, 5, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, STOMP, GRAB_SLAM, CHARGE, FRENZY, BLADE_FLURRY)),
     K_DRONE    ("k_drone", 64, 10, 0.38f, 1.0f, 1, 0, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, POUNCE, FRENZY, DROP_STRIKE)),
     K_PRAETORIAN ("k_praetorian", 150, 17, 0.32f, 1.55f, 1, 2, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, SLAM, SCREECH, CREST_RAM, STOMP, FRENZY)),
-    K_QUEEN    ("k_queen", 340, 22, 0.27f, 2.2f, 2, 2, true, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, LAY, SUMMON, CREST_RAM, STOMP))
+    K_QUEEN    ("k_queen", 340, 22, 0.27f, 2.2f, 2, 2, true, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, LAY, SUMMON, CREST_RAM, STOMP)),
+    K_RUNNER   ("k_runner", 44, 7, 0.55f, 0.92f, 0, 0, false, false, false, EnumSet.of(CLAW_L, CLAW_R, TAIL_SWEEP, BITE, GRAB, POUNCE, DEATH_ROLL, FRENZY, DROP_STRIKE, SPIT)),
+    K_RAVAGER  ("k_ravager", 170, 18, 0.38f, 1.9f, 1, 1, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, POUNCE, SCREECH, BLADE_FLURRY, FRENZY)),
+    K_CARRIER  ("k_carrier", 78, 8, 0.34f, 1.25f, 1, 0, true, false, false, EnumSet.of(CLAW_L, CLAW_R, TAIL_STAB, BITE, GRAB, POUNCE, FACE_TOSS))
     // Clone strain (Alien: Resurrection lab): full caste ladder, human DNA in the mix
    ,
     CLONE_WARRIOR ("clone_warrior", 58, 10, 0.39f, 1.1f, 1, 1, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, POUNCE, CREST_RAM, STOMP, FRENZY, DROP_STRIKE, SPIT)),
@@ -166,14 +169,14 @@ public enum Caste {
     /** Body mass feel: >1 = heavy (bigger knockback, slower gait, impact shake); <1 = light. */
     public float weight() {
         return switch (this) {
-            case GODZILLAMORPH -> 3.2f; case CHIMERA_QUEEN -> 2.1f; case HULK_XENO, HUSK_XENO -> 1.9f; case HOG_XENO -> 1.7f; case FROZEN_XENO, JUNGLE_XENO, BLAZE_XENO -> 1.4f; case SHULKER_XENO -> 1.5f; case WITHER_XENO -> 0.9f; case BLAST_XENO -> 1.3f; case VOID_XENO -> 1.2f; case FROST_XENO -> 1.2f; case BONE_XENO -> 1.0f; case QUEEN_MOTHER -> 2f; case TRUE_KING -> 2.3f; case SYMBIOTIC -> 1.8f; case ULTRAMORPH -> 1.5f; case THRASHER -> 2.0f; case ALPHA -> 1.4f; case TITAN -> 2.6f; case ARMORED -> 1.5f; case TUSKED -> 1.3f; case WINTERBEAST -> 1.6f; case DOG_QUEEN -> 1.3f; case PREDALIEN_QUEEN -> 1.7f; case SPIKER -> 1.6f; case WARDEN, PALATINE -> 1.5f; case K_QUEEN -> 1.5f; case CLONE_QUEEN -> 1.4f; case K_PRAETORIAN -> 1.35f; case K_FATALIS -> 1.6f; case K_WARRIOR -> 1.3f; case WHITE_HYBRID -> 0.9f; case RED_QUEEN_MOTHER -> 1.9f; case RED_WARRIOR, RED_DRONE -> 1.05f; case BERSERKER -> 1.3f; case WHITE_KING -> 1.9f; case PATHOGEN_BRUTE -> 1.8f; case CRUSHER, BRUTE -> 1.7f; case KING, EMPRESS -> 1.6f; case BULL_ALIEN, NEWBORN -> 1.5f;
+            case GODZILLAMORPH -> 3.2f; case CHIMERA_QUEEN -> 2.1f; case HULK_XENO, HUSK_XENO -> 1.9f; case HOG_XENO -> 1.7f; case FROZEN_XENO, JUNGLE_XENO, BLAZE_XENO -> 1.4f; case SHULKER_XENO -> 1.5f; case WITHER_XENO -> 0.9f; case BLAST_XENO -> 1.3f; case VOID_XENO -> 1.2f; case FROST_XENO -> 1.2f; case BONE_XENO -> 1.0f; case QUEEN_MOTHER -> 2f; case TRUE_KING -> 2.3f; case SYMBIOTIC -> 1.8f; case ULTRAMORPH -> 1.5f; case THRASHER -> 2.0f; case ALPHA -> 1.4f; case TITAN -> 2.6f; case ARMORED -> 1.5f; case TUSKED -> 1.3f; case WINTERBEAST -> 1.6f; case DOG_QUEEN -> 1.3f; case PREDALIEN_QUEEN -> 1.7f; case SPIKER -> 1.6f; case WARDEN, PALATINE -> 1.5f; case K_QUEEN -> 1.5f; case CLONE_QUEEN -> 1.4f; case K_PRAETORIAN -> 1.35f; case K_FATALIS -> 1.6f; case K_WARRIOR -> 1.3f; case K_RAVAGER -> 1.35f; case K_CARRIER -> 1.2f; case K_RUNNER -> 0.8f; case WHITE_HYBRID -> 0.9f; case RED_QUEEN_MOTHER -> 1.9f; case RED_WARRIOR, RED_DRONE -> 1.05f; case BERSERKER -> 1.3f; case WHITE_KING -> 1.9f; case PATHOGEN_BRUTE -> 1.8f; case CRUSHER, BRUTE -> 1.7f; case KING, EMPRESS -> 1.6f; case BULL_ALIEN, NEWBORN -> 1.5f;
             case QUEEN, CHARGER -> 1.4f; case PRAETORIAN, MATRIARCH, PATHOGEN_QUEEN -> 1.3f; case BOILER -> 1.2f;
             case RUNNER, PATHOGEN_RUNNER -> 0.7f; case WORKER -> 0.6f; case IMP -> 0.7f; case WRAITH -> 0.8f; case PANTHER -> 0.75f; case BAT -> 0.65f; case SNATCHER -> 0.75f; case EXPLODER -> 0.85f; case DEACON -> 0.8f; case LURKER, PROWLER, STALKER -> 0.85f; case NEOMORPH, BURSTER -> 0.9f; default -> 1f; };
     }
     /** Temper 0..1: fast recovery, combo chaining, berserk below 40% hp (>=0.5), twitchy idle. */
     public float ferocity() {
         return switch (this) {
-            case PREDALIEN, BERSERKER, RED_QUEEN_MOTHER -> 1f; case TRUE_KING, K_FATALIS -> 0.9f; case K_PRAETORIAN, K_QUEEN -> 0.6f; case K_DRONE -> 0.55f; case K_WARRIOR, WHITE_HYBRID -> 0.65f; case RED_WARRIOR, RED_DRONE -> 0.85f; case RAVAGER, NEOMORPH -> 0.9f; case RUNNER, PATHOGEN_RUNNER, NEWBORN -> 0.8f; case BULL_ALIEN, CHARGER -> 0.7f;
+            case PREDALIEN, BERSERKER, RED_QUEEN_MOTHER -> 1f; case TRUE_KING, K_FATALIS -> 0.9f; case K_PRAETORIAN, K_QUEEN -> 0.6f; case K_DRONE -> 0.55f; case K_WARRIOR, WHITE_HYBRID -> 0.65f; case RED_WARRIOR, RED_DRONE -> 0.85f; case RAVAGER, NEOMORPH -> 0.9f; case RUNNER, K_RUNNER, PATHOGEN_RUNNER, NEWBORN -> 0.8f; case K_RAVAGER -> 0.95f; case BULL_ALIEN, CHARGER -> 0.7f;
             case GODZILLAMORPH -> 1f; case CHIMERA_QUEEN -> 0.9f; case STALKER, PROWLER, DEACON, KING, BONE_XENO, FROST_XENO -> 0.6f; case VOID_XENO, HULK_XENO, WITHER_XENO, HOG_XENO -> 0.8f; case JUNGLE_XENO, HUSK_XENO -> 0.7f; case BLAST_XENO -> 0.7f; case BRUTE, QUEEN, PATHOGEN_BRUTE -> 0.5f; case QUEEN_MOTHER -> 0.45f; default -> 0.25f; };
     }
     public boolean red() { return id.startsWith("red_"); }
@@ -190,7 +193,7 @@ public enum Caste {
     public int voice() {
         return switch (this) {
             case GODZILLAMORPH, HULK_XENO, HUSK_XENO, HOG_XENO, GORILLA_XENO, RHINO_XENO, GIANT_BURSTER, QUEEN_MOTHER, TITAN, TRUE_KING, BRUTE, PATHOGEN_BRUTE, CRUSHER, ABOMINATION, CHIMERA_QUEEN -> 1;
-            case RUNNER, PATHOGEN_RUNNER, LARVA, JOCKEY_XENO, SNAKE_XENO, BAT, BURSTER, IMP, WORKER -> 2;
+            case RUNNER, K_RUNNER, PATHOGEN_RUNNER, LARVA, JOCKEY_XENO, SNAKE_XENO, BAT, BURSTER, IMP, WORKER -> 2;
             case BONE_XENO, MANTIS_XENO, SCORPION_XENO, WITHER_XENO, NECROMORPH_XENO, SPIKER -> 3;
             case VOID_XENO, SHULKER_XENO, FROST_XENO, FROZEN_XENO, SIREN, WRAITH -> 4;
             case BLAZE_XENO, BLAST_XENO, SCORCHED, TERMINATOR_XENO, EXPLODER, BODYBURSTER -> 5;

@@ -1,6 +1,6 @@
 # Xenomorph (Minecraft 1.20.1 / Forge 47.3)
 
-124 xenomorph castes (+ Predator, Engineer, facehuggers, chestbursters, eggs). Procedural models/textures, no external deps.
+127 xenomorph castes (+ Predator, Engineer, facehuggers, chestbursters, eggs). Procedural models/textures, no external deps.
 
 ## Play
 - Creative tab **Xenomorph**: spawn eggs, resin, tools. Build: JDK 17, `./gradlew build` (or `gradlew.bat`). Smoke tests: `mkdir -p run/gameteststructures && cp tools/gameteststructures/* run/gameteststructures/` once, then `./gradlew runGameTestServer`. Xenos fight with the terrain: higher ground (+25%), blows from behind (+20%), hunting in the dark (+10%), and prey standing at a drop gets shoved off the edge. Raids now sound a warden rumble to players near the target.
@@ -32,11 +32,12 @@ Source notes and gaps: `docs/RESEARCH.md`.
 
 ## Signature abilities
 
-Every one of the 124 castes has its own set of traits; no two share the same one. The text is in the Xenopedia and in the spawn egg tooltip (Japanese and English), the table is `TABLE` in `entity/Traits.java`. A few examples:
+Every one of the 127 castes has its own set of traits; no two share the same one. The text is in the Xenopedia and in the spawn egg tooltip (Japanese and English), the table is `TABLE` in `entity/Traits.java`. A few examples:
 
 - **Defence**: Crusher shrugs off shots from the front, Rhino is immune to shots and fire but not to cold, Armored loses five plates one by one, Xenoborg carries a recharging energy shield, Praetorians take part of the blows meant for their queen.
 - **Offence**: Drone and Lurker stab from behind, Reaper finishes off the weak, Spiker's and Xenoborg's shots home in, Giant Burster and Lion-worm tunnel under their prey, Brute, Crusher, King and Wraith break through soft walls.
 - **Death**: Carrier spills its facehuggers, Multiburster splits into larvae, Necromorph gets up again unless an axe finishes it, Hulk unless it burns, Terminator goes on as a bare endoskeleton, the Cloned Queen gives birth to the Newborn.
+- **K-Series** (AvP Extinction): Drone, Warrior, Runner, Ravager, Carrier, Praetorian, Queen and Fatalis, with golden eggs, facehuggers and chestbursters of their own. Runners hunt down the other strains, Ravagers behead the wounded, Carriers hold six facehuggers on their launching spines.
 - **Hive life**: Worker mends and glues, Predalien collects trophies, Biodrone turns victims into eggs, Larva moults into a Drone, Ultramorph keeps growing, Infectoid picks up weapons.
 
 Config: `signatureAbilities` (all of the above on/off), `smashWalls` (breaking walls; also needs mobGriefing).

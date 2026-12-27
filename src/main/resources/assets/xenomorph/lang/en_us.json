@@ -476,5 +476,16 @@
  "trait.xenomorph.xenoborg": "Energy shield: soaks up 60 damage and recharges after 5 seconds without a hit. Its shots home in.",
  "trait.xenomorph.tarkatan_xeno": "Parry: turns aside 40% of frontal blows with its blades and cuts back at once.",
  "trait.xenomorph.phantom_xeno": "One with the dark: invisible in dark places, and a third of all blows pass through. Bring light.",
- "trait.xenomorph.godzillamorph": "Walking disaster: its steps shake the ground and weak hits stop at the skin. Its tail keeps laying facehuggers."
+ "trait.xenomorph.godzillamorph": "Walking disaster: its steps shake the ground and weak hits stop at the skin. Its tail keeps laying facehuggers.",
+ "entity.xenomorph.k_runner": "K-Series Runner",
+ "item.xenomorph.k_runner_spawn_egg": "K-Series Runner Spawn Egg",
+ "trait.xenomorph.k_runner": "War hound: the faster it runs, the harder it hits; strikes xenomorphs of other strains 1.6x and tracks the wounded through walls. Immune to acid.",
+ "entity.xenomorph.k_ravager": "K-Series Ravager",
+ "item.xenomorph.k_ravager_spawn_egg": "K-Series Ravager Spawn Egg",
+ "trait.xenomorph.k_ravager": "Headsman: beheads prey below 30% health and never takes captives. Killed once, it rises again at half health, unless it burns.",
+ "entity.xenomorph.k_carrier": "K-Series Carrier",
+ "item.xenomorph.k_carrier_spawn_egg": "K-Series Carrier Spawn Egg",
+ "trait.xenomorph.k_carrier": "Launching spines: carries up to 6 facehuggers on its back and hurls them. Strays climb aboard, and whatever is left escapes when it dies.",
+ "item.xenomorph.k_facehugger_spawn_egg": "K-Series Facehugger Spawn Egg",
+ "item.xenomorph.k_egg_spawn_egg": "K-Series Egg Spawn Egg"
 }

@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Scuttles, leaps, clamps onto the face and implants an embryo. */
 public class FacehuggerEntity extends Monster {
-    private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(FacehuggerEntity.class, EntityDataSerializers.INT);   // 0 black, 1 red, 2 royal red
+    private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(FacehuggerEntity.class, EntityDataSerializers.INT);   // 0 black, 1 red, 2 royal red, 3 praetorian, 4 octo, 5 flying, 6 K-Series
     private static final EntityDataAccessor<Boolean> ATTACHED = SynchedEntityData.defineId(FacehuggerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> LEAP = SynchedEntityData.defineId(FacehuggerEntity.class, EntityDataSerializers.INT);
     private LivingEntity host;
@@ -97,7 +97,7 @@ public class FacehuggerEntity extends Monster {
         if (!helm.isEmpty()) { helm.hurtAndBreak(40, t, e -> e.broadcastBreakEvent(EquipmentSlot.HEAD)); t.hurt(damageSources().magic(), 2); if (!t.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) { setDeltaMovement(0, 0.3, 0); return; } }
         host = t; hostId = t.getId(); attachTicks = 0;
         entityData.set(ATTACHED, true);
-        t.addEffect(new MobEffectInstance((variant() == 3 ? XenomorphMod.PRAETO_EMBRYO : (variant() == 1 || variant() == 2) ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 2400, 0, false, true, true));
+        t.addEffect(new MobEffectInstance((variant() == 3 ? XenomorphMod.PRAETO_EMBRYO : (variant() == 1 || variant() == 2) ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 2400, variant() == 6 ? 1 : 0, false, true, true));
         playSound(SoundEvents.SLIME_SQUISH, 1.2f, 0.6f);
     }
     private void tickAttached() {

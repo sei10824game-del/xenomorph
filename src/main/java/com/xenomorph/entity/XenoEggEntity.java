@@ -19,19 +19,20 @@ import net.minecraftforge.network.NetworkHooks;
 /** Ovomorph: opens when prey approaches and releases a facehugger. */
 public class XenoEggEntity extends Entity {
     private static final EntityDataAccessor<Integer> OPEN = SynchedEntityData.defineId(XenoEggEntity.class, EntityDataSerializers.INT); // 0 closed .. 40 fully open
-    private static final EntityDataAccessor<Boolean> RED = SynchedEntityData.defineId(XenoEggEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> STRAIN = SynchedEntityData.defineId(XenoEggEntity.class, EntityDataSerializers.INT);   // 0 black, 1 red, 2 K-Series
     private boolean hugger = true;
     private int idle;
     public int openO;
 
     public XenoEggEntity(EntityType<?> t, Level l) { super(t, l); }
-    @Override protected void defineSynchedData() { entityData.define(OPEN, 0); entityData.define(RED, false); }
-    public boolean red() { return entityData.get(RED); }
-    public void setRed(boolean r) { entityData.set(RED, r); }
+    @Override protected void defineSynchedData() { entityData.define(OPEN, 0); entityData.define(STRAIN, 0); }
+    public int strain() { return entityData.get(STRAIN); }
+    public void setStrain(int s) { entityData.set(STRAIN, s); }
     private void spawnHugger(ServerLevel sl, double y) {
         FacehuggerEntity f = XenomorphMod.FACEHUGGER.get().create(sl);
         if (f == null) return;
-        if (red()) f.setVariant(random.nextInt(4) == 0 ? 2 : 1);
+        if (strain() == 1) f.setVariant(random.nextInt(4) == 0 ? 2 : 1);
+        else if (strain() == 2) f.setVariant(6);
         else if (random.nextInt(14) == 0) f.setVariant(random.nextBoolean() ? 4 : 5);   // rare octo / flying hatchlings
         f.moveTo(getX(), getY() + y, getZ(), random.nextFloat() * 360, 0); f.setDeltaMovement(0, 0.35, 0); sl.addFreshEntity(f);
     }
@@ -73,7 +74,7 @@ public class XenoEggEntity extends Entity {
         discard();
         return true;
     }
-    @Override protected void readAdditionalSaveData(CompoundTag t) { hugger = !t.contains("Hugger") || t.getBoolean("Hugger"); setRed(t.getBoolean("Red")); }
-    @Override protected void addAdditionalSaveData(CompoundTag t) { t.putBoolean("Hugger", hugger); t.putBoolean("Red", red()); }
+    @Override protected void readAdditionalSaveData(CompoundTag t) { hugger = !t.contains("Hugger") || t.getBoolean("Hugger"); setStrain(t.contains("Strain") ? t.getInt("Strain") : t.getBoolean("Red") ? 1 : 0); }
+    @Override protected void addAdditionalSaveData(CompoundTag t) { t.putBoolean("Hugger", hugger); t.putInt("Strain", strain()); }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

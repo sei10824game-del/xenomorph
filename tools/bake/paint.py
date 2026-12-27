@@ -10,7 +10,7 @@ PAL = json.load(open(os.path.join(HERE, 'palettes.json')))
 HULL, BLOCK, TOOTH, SPIKE, CLAW, TUBE, BONE, ROPE, SOCKET = range(9)
 CRANIUM, CREST, BLADE, MEMBRANE, SKULL, FLESH, TRUNK, LIMB, FACE, JAW, FIN, NECK, PAW = range(20, 33)
 
-SMALL = {'facehugger': ['facehugger', 'flying_facehugger', 'octo_facehugger', 'praeto_facehugger', 'red_facehugger'], 'chestburster': ['chestburster', 'red_chestburster'], 'egg': ['egg', 'red_egg'], 'predator': ['predator'], 'engineer': ['engineer']}
+SMALL = {'facehugger': ['facehugger', 'flying_facehugger', 'octo_facehugger', 'praeto_facehugger', 'red_facehugger', 'k_facehugger'], 'chestburster': ['chestburster', 'red_chestburster', 'k_chestburster'], 'egg': ['egg', 'red_egg', 'k_egg'], 'predator': ['predator'], 'engineer': ['engineer']}
 GEO = {t: g for g, ts in SMALL.items() for t in ts}
 MAT = {}
 def mat(m, *ids):
@@ -18,6 +18,7 @@ def mat(m, *ids):
 mat('armor', *'crusher charger brute king queen_mother true_king k_warrior k_fatalis k_drone k_praetorian k_queen palatine warden titan_xeno armored_xeno rhino_xeno symbiotic_brute alpha_xeno winterbeast smasher tusked_xeno spiker scorpion_xeno bull_alien hulk_xeno shulker_xeno'.split())
 mat('flesh', *'neomorph newborn white_hybrid white_king pathogen_runner pathogen_blight pathogen_brute pathogen_queen harbinger bellyburster bloodburster goreburster infectoid protomorph larva giant_burster multiburster bodyburster queen_burster thrasher deacon worker boiler spitter burster exploder biomorph ultramorph dolphin_xeno beluga_xeno shark_xeno swimmer_xeno siren abomination'.split())
 mat('scale', *'crocodile_xeno snake_xeno saurian_xeno lionworm_xeno godzillamorph jungle_xeno hog_xeno mantis_xeno husk_xeno'.split())
+mat('armor', 'k_ravager')
 mat('metal', 'terminator_xeno', 'xenoborg')
 mat('lava', 'blaze_xeno', 'scorched_xeno'); mat('ice', 'frost_xeno', 'frozen_xeno'); mat('void', 'void_xeno', 'phantom_xeno', 'chimera_queen')
 mat('bone', 'bone_xeno', 'necromorph_xeno'); mat('wither', 'wither_xeno'); mat('toxic', 'blast_xeno', 'irradiated_xeno')
@@ -164,6 +165,16 @@ def paint(cid, gdir):
     over(on(lambda p: '/plate' in p), np.array((186, 170, 136.) if cid == 'jockey_xeno' else (150, 158, 172.)) * k_, .88)
     over(on(lambda p: '/frame' in p), np.array((178, 184, 194.)) * k_, .95); over(on(lambda p: '/cannon' in p), np.array((74, 78, 88.)) * k_, .9)
     over(arm & (K == BLADE), np.array((210, 214, 218.)), ss(.13, .02, np.minimum(np.abs(u - .25), np.abs(u - .75))) * .85)
+    # ---- K-Series of AvP Extinction: gold hide, ringed tails, violet brows, the Ravager's steel-blue plates and silver blades
+    if cid in ('k_runner', 'k_carrier'):
+        over(tail & (K != BLADE) & (K != CLAW), np.array((30, 22, 20.)), ss(.42, .58, np.abs(((sv / 3.0) % 1) - .5) * 2) * .82)
+        over(K == CRANIUM, np.array((62, 36, 70.)) * (.6 + .8 * V[:, None]), ss(.10, .30, np.abs(((u * 2) % 1) - .5)) * (.75 if cid == 'k_runner' else .4))
+    if cid == 'red_drone': over(K == CRANIUM, np.array((104, 92, 104.)) * (.35 + .85 * V[:, None]), .55 + .4 * ss(.2, .8, v))                  # smoked glass over a dark maroon body
+    if cid == 'red_warrior': over((K == CREST) | (K == BLADE) & arm, np.array((58, 10, 12.)) * (.6 + .7 * V[:, None]), ss(.35, .85, v) * .8)      # spikes and blades darken towards the tip
+    if cid == 'k_ravager':
+        over((torso | leg | (K == CRANIUM)) & (K != SPIKE) & (K != CLAW), np.array((112, 124, 160.)) * (.35 + .85 * V[:, None]), ss(-.05, .12, w1 + .5 * w2 + .12 * (K == CRANIUM)) * .85)
+        over(arm & (K == BLADE), np.array((214, 218, 226.)) * (.55 + .55 * V[:, None]), .85)
+    if cid == 'k_carrier': over((K == CREST) & torso, np.array((54, 34, 62.)) * (.6 + .8 * V[:, None]), ss(.35, .8, v) * .85)
     cap = np.isin(K, [TUBE]) & tube & (v > .93); over(cap, np.array((6, 6, 7.)), .9)                       # hoses end in dark openings
     over(K == SOCKET, np.array((14, 8, 8.)), .9)
     over(K == ROPE, col * (.75 + .5 * groove(sv / 1.3, .4)[:, None]))

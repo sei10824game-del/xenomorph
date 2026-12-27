@@ -17,7 +17,10 @@ import net.minecraft.world.level.Level;
 /** Slithering newborn; grows into a drone (or a dog-runner when born from a wolf). */
 public class ChestbursterEntity extends Monster {
     public Caste form = Caste.DRONE;   // what it grows into: depends on the host species
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> FORM = net.minecraft.network.syncher.SynchedEntityData.defineId(ChestbursterEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);   // the client picks the skin by it
     private int age;
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(FORM, Caste.DRONE.ordinal()); }
+    @Override public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (k == FORM && level().isClientSide) form = Caste.values()[entityData.get(FORM)]; }
     public static final int GROW = 6000, BURST = 36;
 
     public ChestbursterEntity(EntityType<? extends ChestbursterEntity> t, Level l) { super(t, l); xpReward = 5; }
@@ -36,7 +39,7 @@ public class ChestbursterEntity extends Monster {
     @Override public void tick() {
         super.tick();
         age++;
-        if (!level().isClientSide) huntShadow();
+        if (!level().isClientSide) { entityData.set(FORM, form.ordinal()); huntShadow(); }
         if (age < BURST) { setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2)); if (age == 2) playSound(SoundEvents.RAVAGER_ROAR, 1.2f, 2.0f); }
         if (!level().isClientSide && age >= (form == Caste.RED_QUEEN_MOTHER ? 1500 : GROW) && level() instanceof ServerLevel sl) {
             XenoEntity x = XenomorphMod.XENOS.get(form).get().create(sl);

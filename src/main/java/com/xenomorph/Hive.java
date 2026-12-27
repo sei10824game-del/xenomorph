@@ -35,7 +35,7 @@ public final class Hive {
             Caste.DOLPHIN_XENO, Caste.SHARK_XENO, Caste.BELUGA_XENO, Caste.SWIMMER_XENO, Caste.GIANT_BURSTER, Caste.MULTIBURSTER, Caste.BODYBURSTER, Caste.QUEEN_BURSTER, Caste.ABOMINATION, Caste.LARVA, Caste.EARTH_XENO, Caste.NECROMORPH_XENO, Caste.TERMINATOR_XENO, Caste.XENOBORG, Caste.TARKATAN_XENO, Caste.PHANTOM_XENO};   // host-born (see EmbryoEffect.hostForm); not placed in hives
     private static final net.minecraft.world.entity.EntityType<?>[] ANIMALS = {net.minecraft.world.entity.EntityType.COW, net.minecraft.world.entity.EntityType.OCELOT, net.minecraft.world.entity.EntityType.GOAT, net.minecraft.world.entity.EntityType.POLAR_BEAR, net.minecraft.world.entity.EntityType.BAT, net.minecraft.world.entity.EntityType.WOLF};
     private static final Caste[] RED = {Caste.RED_WARRIOR, Caste.RED_WARRIOR, Caste.RED_DRONE, Caste.RED_DRONE, Caste.RED_DRONE};
-    private static final Caste[] KSER = {Caste.K_DRONE, Caste.K_DRONE, Caste.K_DRONE, Caste.K_WARRIOR, Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_FATALIS};
+    private static final Caste[] KSER = {Caste.K_DRONE, Caste.K_DRONE, Caste.K_DRONE, Caste.K_RUNNER, Caste.K_RUNNER, Caste.K_RUNNER, Caste.K_WARRIOR, Caste.K_WARRIOR, Caste.K_CARRIER, Caste.K_RAVAGER, Caste.K_PRAETORIAN, Caste.K_FATALIS};
     private static final Caste[] CLONES = {Caste.CLONE_XENOMORPH, Caste.CLONE_XENOMORPH, Caste.CLONE_XENOMORPH, Caste.CLONE_WARRIOR, Caste.CLONE_WARRIOR, Caste.CLONE_PRAETORIAN};
     private static final Caste[] PROTO = {Caste.PROTOMORPH};   // own faction: never shares a hive with classic xenos
     private static final Caste[] PATHOGEN = {Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_BLIGHT, Caste.PATHOGEN_BLIGHT, Caste.PATHOGEN_BRUTE, Caste.HARBINGER, Caste.THRASHER, Caste.GOREBURSTER};
@@ -105,8 +105,8 @@ public final class Hive {
             var tgt = prey.stream().filter(e -> e.getMaxHealth() >= 150 || (e instanceof XenoEntity q && q.caste.attacks.contains(com.xenomorph.entity.Attack.LAY))).max(java.util.Comparator.comparingDouble(net.minecraft.world.entity.LivingEntity::getMaxHealth))
                     .orElseGet(() -> prey.stream().min(java.util.Comparator.comparingDouble(e -> h.pos().distSqr(e.blockPosition()))).get());
             boolean tough = tgt.getMaxHealth() >= 100;
-            Caste[] pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_DRONE, Caste.RED_WARRIOR} : h.kind().startsWith("pathogen") ? new Caste[]{Caste.PATHOGEN_RUNNER} : new Caste[]{Caste.DRONE, Caste.WARRIOR, Caste.RUNNER};
-            if (tough) pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_WARRIOR} : new Caste[]{Caste.WARRIOR, Caste.PRAETORIAN, Caste.BRUTE, Caste.CRUSHER, Caste.RAVAGER};
+            Caste[] pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_DRONE, Caste.RED_WARRIOR} : h.kind().startsWith("pathogen") ? new Caste[]{Caste.PATHOGEN_RUNNER} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_DRONE, Caste.K_WARRIOR, Caste.K_RUNNER} : new Caste[]{Caste.DRONE, Caste.WARRIOR, Caste.RUNNER};
+            if (tough) pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_WARRIOR} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_RAVAGER} : new Caste[]{Caste.WARRIOR, Caste.PRAETORIAN, Caste.BRUTE, Caste.CRUSHER, Caste.RAVAGER};
             int n = 3 + r.nextInt(3) + (int) Math.min(5, tgt.getMaxHealth() / 60), made = 0;
             for (int i = 0; i < n * 3 && made < n; i++) {
                 double an = r.nextDouble() * Math.PI * 2, rad = 26 + r.nextInt(8);
@@ -201,7 +201,7 @@ public final class Hive {
             if (sl.getEntitiesOfClass(XenoEggEntity.class, box).size() >= 6 || sl.getEntitiesOfClass(XenoEntity.class, box).isEmpty()) continue;   // only while some xeno still guards it
             BlockPos f = floor(sl, h.pos().getX() + r.nextInt(11) - 5, h.pos().getY(), h.pos().getZ() + r.nextInt(11) - 5);
             XenoEggEntity egg = XenomorphMod.EGG.get().create(sl);
-            if (f != null && egg != null) { egg.setRed(h.kind().equals("red")); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
+            if (f != null && egg != null) { egg.setStrain(strain(h.kind())); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
         }
     }
 
@@ -251,17 +251,17 @@ public final class Hive {
             net.minecraft.world.entity.Entity an = ANIMALS[r.nextInt(ANIMALS.length)].create(sl);
             if (f != null && an instanceof net.minecraft.world.entity.Mob m) {
                 m.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0); m.setNoAi(true); m.setPersistenceRequired();
-                m.addEffect(new net.minecraft.world.effect.MobEffectInstance((red ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 1800 + r.nextInt(1200), 0, false, false));
+                m.addEffect(new net.minecraft.world.effect.MobEffectInstance((red ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 1800 + r.nextInt(1200), kser ? 1 : 0, false, false));
                 sl.addFreshEntity(m);
             }
         }
         // cocooned hosts: embryo already inside, born (after the timer) as Predalien / Deacon
-        cocoon(sl, HunterEntity.Kind.PREDATOR, r.nextInt(3) == 0, red, x0, y0, z0, r);
-        cocoon(sl, HunterEntity.Kind.ENGINEER, r.nextInt(6) == 0, red, x0, y0, z0, r);
+        cocoon(sl, HunterEntity.Kind.PREDATOR, r.nextInt(3) == 0, red, kser, x0, y0, z0, r);
+        cocoon(sl, HunterEntity.Kind.ENGINEER, r.nextInt(6) == 0, red, kser, x0, y0, z0, r);
         for (int i = 0; i < 7; i++) {
             BlockPos f = floor(sl, x0 + r.nextInt(11) - 5, y0, z0 + r.nextInt(11) - 5);
             XenoEggEntity egg = XenomorphMod.EGG.get().create(sl);
-            if (f != null && egg != null) { egg.setRed(red); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
+            if (f != null && egg != null) { egg.setStrain(strain(q.id)); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0); sl.addFreshEntity(egg); }
         }
         // a cocooned researcher's cache: a chest of supplies (Mutagen, acid glands) left by the hive's previous victims
         if (r.nextInt(3) == 0) {
@@ -281,7 +281,7 @@ public final class Hive {
         if (!pathogen && !proto && !neo) for (int i = 0; i < 6; i++) {
             double an = i * Math.PI / 3; BlockPos f = floor(sl, x0 + (int) Math.round(Math.cos(an) * 4), y0, z0 + (int) Math.round(Math.sin(an) * 4));
             XenoEggEntity egg = XenomorphMod.EGG.get().create(sl);
-            if (f != null && egg != null) { egg.setRed(red); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, (float) Math.toDegrees(an), 0); sl.addFreshEntity(egg); }
+            if (f != null && egg != null) { egg.setStrain(strain(q.id)); egg.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, (float) Math.toDegrees(an), 0); sl.addFreshEntity(egg); }
         }
         for (int i = 0, nq = red ? 22 : 14; i < nq; i++) {
             int sx = x0 + r.nextInt(15) - 7, sz = z0 + r.nextInt(15) - 7;
@@ -296,17 +296,19 @@ public final class Hive {
         }
     }
 
-    private static void cocoon(ServerLevel sl, HunterEntity.Kind k, boolean yes, boolean red, int x0, int y0, int z0, Random r) {
+    private static void cocoon(ServerLevel sl, HunterEntity.Kind k, boolean yes, boolean red, boolean kser, int x0, int y0, int z0, Random r) {
         if (!yes) return;
         BlockPos f = floor(sl, x0 + r.nextInt(9) - 4, y0, z0 + r.nextInt(9) - 4);
         HunterEntity h = XenomorphMod.HUNTERS.get(k).get().create(sl);
         if (f == null || h == null) return;
         h.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0);
         h.setNoAi(true); h.setPersistenceRequired();
-        h.addEffect(new net.minecraft.world.effect.MobEffectInstance((red ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 1800 + r.nextInt(1200), 0, false, false));
+        h.addEffect(new net.minecraft.world.effect.MobEffectInstance((red ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get(), 1800 + r.nextInt(1200), kser ? 1 : 0, false, false));
         sl.addFreshEntity(h);
     }
 
+    /** Egg strain of a hive, from its queen: 0 black, 1 red, 2 K-Series. */
+    public static int strain(String kind) { return kind.startsWith("red") ? 1 : kind.startsWith("k_") ? 2 : 0; }
     private static BlockPos floor(ServerLevel sl, int x, int yc, int z) {
         for (int y = yc + 4; y > yc - 7; y--) {
             BlockPos p = new BlockPos(x, y, z);

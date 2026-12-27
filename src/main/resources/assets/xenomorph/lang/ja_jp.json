@@ -476,5 +476,16 @@
  "trait.xenomorph.xenoborg": "エネルギーシールド：60ダメージまで吸収し、5秒撃たれなければ充電する。弾は追尾する。",
  "trait.xenomorph.tarkatan_xeno": "受け流し：正面からの近接攻撃を4割の確率で刃で弾き、すぐ斬り返す。",
  "trait.xenomorph.phantom_xeno": "闇に溶ける：暗い場所では姿が見えず、攻撃の3割がすり抜ける。明かりを持て。",
- "trait.xenomorph.godzillamorph": "歩く災害：足音だけで地面が跳ね、弱い攻撃は皮膚で止まる。尾から次々とフェイスハガーを産む。"
+ "trait.xenomorph.godzillamorph": "歩く災害：足音だけで地面が跳ね、弱い攻撃は皮膚で止まる。尾から次々とフェイスハガーを産む。",
+ "entity.xenomorph.k_runner": "Kシリーズ・ランナー",
+ "item.xenomorph.k_runner_spawn_egg": "Kシリーズ・ランナー スポーンエッグ",
+ "trait.xenomorph.k_runner": "戦争の猟犬：走るほど一撃が重くなる。他系統のゼノモーフには1.6倍、傷ついた獲物は壁越しに追う。酸無効。",
+ "entity.xenomorph.k_ravager": "Kシリーズ・ラヴェジャー",
+ "item.xenomorph.k_ravager_spawn_egg": "Kシリーズ・ラヴェジャー スポーンエッグ",
+ "trait.xenomorph.k_ravager": "首狩り：体力3割未満の獲物の首をはねる。捕虜は取らない。一度倒れても半分の体力で起き上がるが、燃えていると起きない。",
+ "entity.xenomorph.k_carrier": "Kシリーズ・キャリアー",
+ "item.xenomorph.k_carrier_spawn_egg": "Kシリーズ・キャリアー スポーンエッグ",
+ "trait.xenomorph.k_carrier": "発射棘：背中の棘にフェイスハガーを6匹まで乗せて投げつける。はぐれた個体は自分から乗り、死ぬと残り全部が飛び出す。",
+ "item.xenomorph.k_facehugger_spawn_egg": "Kシリーズ・フェイスハガー スポーンエッグ",
+ "item.xenomorph.k_egg_spawn_egg": "Kシリーズ・エッグ スポーンエッグ"
 }

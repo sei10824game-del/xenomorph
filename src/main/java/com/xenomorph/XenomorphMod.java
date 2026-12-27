@@ -120,9 +120,9 @@ public class XenomorphMod {
                     .sized(0.7f, k == HunterEntity.Kind.PREDATOR ? 2.5f : 2.8f).clientTrackingRange(10).build(id)));
             EGGS.add(ITEMS.register(id + "_spawn_egg", () -> new ForgeSpawnEggItem(HUNTERS.get(k), k == HunterEntity.Kind.PREDATOR ? 0x6b7a3a : 0xd8d8d0, k == HunterEntity.Kind.PREDATOR ? 0x2a2e30 : 0x8a8f9a, new Item.Properties())));
         }
-        for (int v = 1; v <= 5; v++) {
+        for (int v = 1; v <= 6; v++) {
             int vv = v;
-            EGGS.add(ITEMS.register((v == 1 ? "red_facehugger" : v == 2 ? "royal_facehugger" : v == 3 ? "praeto_facehugger" : v == 4 ? "octo_facehugger" : "flying_facehugger") + "_spawn_egg", () -> new Item(new Item.Properties()) {
+            EGGS.add(ITEMS.register((v == 1 ? "red_facehugger" : v == 2 ? "royal_facehugger" : v == 3 ? "praeto_facehugger" : v == 4 ? "octo_facehugger" : v == 5 ? "flying_facehugger" : "k_facehugger") + "_spawn_egg", () -> new Item(new Item.Properties()) {
                 @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext c) {
                     if (c.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
                         FacehuggerEntity f = FACEHUGGER.get().create(sl); net.minecraft.core.BlockPos p = c.getClickedPos().relative(c.getClickedFace());
@@ -133,16 +133,19 @@ public class XenomorphMod {
                 }
             }));
         }
-        EGGS.add(ITEMS.register("red_egg_spawn_egg", () -> new Item(new Item.Properties()) {
-            @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext c) {
-                if (c.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
-                    XenoEggEntity e = EGG.get().create(sl); net.minecraft.core.BlockPos p = c.getClickedPos().relative(c.getClickedFace());
-                    e.setRed(true); e.moveTo(p.getX() + .5, p.getY(), p.getZ() + .5, 0, 0); sl.addFreshEntity(e);
-                    if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
+        for (int s = 1; s <= 2; s++) {
+            int strain = s;
+            EGGS.add(ITEMS.register(s == 1 ? "red_egg_spawn_egg" : "k_egg_spawn_egg", () -> new Item(new Item.Properties()) {
+                @Override public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext c) {
+                    if (c.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+                        XenoEggEntity e = EGG.get().create(sl); net.minecraft.core.BlockPos p = c.getClickedPos().relative(c.getClickedFace());
+                        e.setStrain(strain); e.moveTo(p.getX() + .5, p.getY(), p.getZ() + .5, 0, 0); sl.addFreshEntity(e);
+                        if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
+                    }
+                    return net.minecraft.world.InteractionResult.sidedSuccess(c.getLevel().isClientSide);
                 }
-                return net.minecraft.world.InteractionResult.sidedSuccess(c.getLevel().isClientSide);
-            }
-        }));
+            }));
+        }
         EGGS.add(ITEMS.register("spider_pig_spawn_egg", () -> new ForgeSpawnEggItem(SPIDER_PIG, 0x46303a, 0xe61919, new Item.Properties())));
         EGGS.add(ITEMS.register("facehugger_spawn_egg", () -> new ForgeSpawnEggItem(FACEHUGGER, 0xb59c7a, 0x6a5a40, new Item.Properties())));
         EGGS.add(ITEMS.register("chestburster_spawn_egg", () -> new ForgeSpawnEggItem(BURSTER, 0xd9a9a0, 0x7a2a2a, new Item.Properties())));

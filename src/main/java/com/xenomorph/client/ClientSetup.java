@@ -40,13 +40,13 @@ public final class ClientSetup {
         XenomorphMod.XENOS.forEach((c, t) -> e.registerEntityRenderer(t.get(), ctx -> new XenoRenderer(ctx, c)));
         e.registerEntityRenderer(XenomorphMod.FACEHUGGER.get(), ctx -> new MobRenderer<FacehuggerEntity, SmallModels.Hugger>(ctx, new SmallModels.Hugger(ctx.bakeLayer(HUGGER)), 0.3f) {
             { addLayer(new Slime<>(this, model.sculpt, 0.5f)); }
-            @Override public ResourceLocation getTextureLocation(FacehuggerEntity x) { return tex(x.variant() == 3 ? "praeto_facehugger" : x.variant() == 4 ? "octo_facehugger" : x.variant() == 5 ? "flying_facehugger" : x.variant() > 0 ? "red_facehugger" : "facehugger"); }
+            @Override public ResourceLocation getTextureLocation(FacehuggerEntity x) { return tex(x.variant() == 3 ? "praeto_facehugger" : x.variant() == 4 ? "octo_facehugger" : x.variant() == 5 ? "flying_facehugger" : x.variant() == 6 ? "k_facehugger" : x.variant() > 0 ? "red_facehugger" : "facehugger"); }
             @Override protected void scale(FacehuggerEntity x, PoseStack ps, float pt) { if (x.variant() == 2) ps.scale(1.8f, 1.8f, 1.8f); else if (x.variant() == 4) ps.scale(1.25f, 1.25f, 1.25f); }
             @Override protected void setupRotations(FacehuggerEntity x, PoseStack ps, float a, float b, float pt) { super.setupRotations(x, ps, a, b, pt); }
         });
         e.registerEntityRenderer(XenomorphMod.BURSTER.get(), ctx -> new MobRenderer<ChestbursterEntity, SmallModels.Burster>(ctx, new SmallModels.Burster(ctx.bakeLayer(BURSTER)), 0.25f) {
             { addLayer(new Slime<>(this, model.sculpt, 0.6f)); }
-            @Override public ResourceLocation getTextureLocation(ChestbursterEntity x) { return tex(x.form.red() ? "red_chestburster" : "chestburster"); }
+            @Override public ResourceLocation getTextureLocation(ChestbursterEntity x) { return tex(x.form.red() ? "red_chestburster" : x.form.kSeries() ? "k_chestburster" : "chestburster"); }
         });
         XenomorphMod.HUNTERS.forEach((k, t) -> e.registerEntityRenderer(t.get(), ctx -> new net.minecraft.client.renderer.entity.HumanoidMobRenderer<HunterEntity, HunterModel>(ctx, new HunterModel(ctx.bakeLayer(hunterLayer(k)), k), 0.6f) {
             { addLayer(new Slime<>(this, model.sculpt, k == HunterEntity.Kind.PREDATOR ? 0.35f : 0.25f)); }
@@ -138,7 +138,7 @@ public final class ClientSetup {
     static class EggRenderer extends EntityRenderer<XenoEggEntity> {
         private final SmallModels.Egg model;
         EggRenderer(EntityRendererProvider.Context ctx) { super(ctx); model = new SmallModels.Egg(ctx.bakeLayer(EGG)); shadowRadius = 0.5f; }
-        @Override public ResourceLocation getTextureLocation(XenoEggEntity e) { return tex(e.red() ? "red_egg" : "egg"); }
+        @Override public ResourceLocation getTextureLocation(XenoEggEntity e) { return tex(e.strain() == 1 ? "red_egg" : e.strain() == 2 ? "k_egg" : "egg"); }
         @Override public void render(XenoEggEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
             ps.pushPose();
             ps.scale(-1, -1, 1); ps.translate(0, -1.501, 0);

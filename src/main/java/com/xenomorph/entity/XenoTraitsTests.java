@@ -166,4 +166,29 @@ public class XenoTraitsTests {
         arena(h); Mob v = foe(h, EntityType.VILLAGER, 16, 4, 1000); XenoEntity x = xeno(h, Caste.BOILER, 2, 4); x.setTarget(v);
         h.succeedWhen(() -> need(x.getTarget() == null && !x.canAttack(v), "still sees it"));
     }
+
+    private static List<FacehuggerEntity> huggers(GameTestHelper h) { return h.getLevel().getEntitiesOfClass(FacehuggerEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(60)); }
+    @GameTest(template = "empty", setupTicks = 40, batch = "s_kseries")
+    public static void kSeriesCastes(GameTestHelper h) {
+        arena(h); Mob v = foe(h, EntityType.VILLAGER, 8, 4, 100), big = foe(h, EntityType.IRON_GOLEM, 8, 9, 1000), f = foe(h, EntityType.IRON_GOLEM, 20, 12, 1000);
+        XenoEntity r = xeno(h, Caste.K_RUNNER, 6, 2), d = xeno(h, Caste.DRONE, 8, 2); face(v, -1, 0); need(r.tr.edge(v) == 1 && r.tr.edge(d) > 1.5f && r.tr.edge(xeno(h, Caste.K_DRONE, 4, 2)) == 1, "K-Runner does not hate the other strains");
+        XenoEntity a = xeno(h, Caste.K_RAVAGER, 6, 5); a.startAttack(Attack.CLAW_L); v.setHealth(60); a.tr.hit(v, 1); need(v.isAlive(), "beheads the healthy"); v.setHealth(25); a.tr.hit(v, 1); need(!v.isAlive(), "does not behead"); big.setHealth(100); a.tr.hit(big, 1); need(big.isAlive(), "beheads bosses");
+        lost(a, claw(f), 9999); need(a.isAlive(), "no regenesis"); lost(a, claw(f), 9999); need(!a.isAlive(), "rises forever");
+        XenoEntity c = xeno(h, Caste.K_CARRIER, 14, 4); c.tr.tick(); need(c.sig() == 6 && c.ready(Attack.FACE_TOSS), "spines empty: " + c.sig()); c.setSig(0); need(!c.ready(Attack.FACE_TOSS), "tosses what it does not have"); c.setSig(3); lost(c, claw(f), 9999);
+        need(huggers(h).size() == 3 && huggers(h).stream().allMatch(e -> e.variant() == 6 && XenoEntity.faction(e) == 11), "huggers freed: " + huggers(h).size());
+        need(com.xenomorph.Hive.strain("k_queen") == 2 && com.xenomorph.Hive.strain("red_queen_mother") == 1 && com.xenomorph.Hive.strain("queen") == 0, "egg strains");
+        h.succeed();
+    }
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "s_kboard")
+    public static void huggersBoardTheCarrier(GameTestHelper h) {
+        arena(h); XenoEntity c = xeno(h, Caste.K_CARRIER, 4, 4, true); FacehuggerEntity f = h.spawn(XenomorphMod.FACEHUGGER.get(), new BlockPos(8, 2, 4)); f.setVariant(6); boolean[] set = {false};
+        h.onEachTick(() -> { if (!set[0] && c.sig() == 6) { c.setSig(2); set[0] = true; } });
+        h.succeedWhen(() -> need(set[0] && f.isRemoved() && c.sig() >= 3, "aboard " + c.sig()));
+    }
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "s_kbrood")
+    public static void kEmbryoBreedsTrue(GameTestHelper h) {
+        arena(h); h.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 2, 4)).addEffect(new net.minecraft.world.effect.MobEffectInstance(XenomorphMod.EMBRYO.get(), 4, 1));
+        XenoEggEntity egg = h.spawn(XenomorphMod.EGG.get(), new BlockPos(12, 2, 8)); egg.setStrain(2); egg.hurt(egg.damageSources().generic(), 1); need(huggers(h).size() == 1 && huggers(h).get(0).variant() == 6, "wrong hatchling");
+        h.succeedWhen(() -> need(h.getLevel().getEntitiesOfClass(ChestbursterEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(60)).stream().anyMatch(b -> b.form == Caste.K_RUNNER), "no K-Runner born"));
+    }
 }
