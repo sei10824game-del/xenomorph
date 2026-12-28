@@ -507,5 +507,8 @@
  "trait.xenomorph.pathogen_popper": "群れる爆弾：3匹1組で現れる。傷つくと膨れ上がって突進し、酸をまいて破裂。近くの仲間も誘爆する。",
  "entity.xenomorph.pathogen_husk": "パソジェン・ハスク",
  "item.xenomorph.pathogen_husk_spawn_egg": "パソジェン・ハスク スポーンエッグ",
- "trait.xenomorph.pathogen_husk": "感染した人間：1体なら脆いが、並ぶハスク1体ごとに一撃が8％重くなる（最大40％）。殺された人間もハスクとして起き上がることがある。"
+ "trait.xenomorph.pathogen_husk": "感染した人間：1体なら脆いが、並ぶハスク1体ごとに一撃が8％重くなる（最大40％）。殺された人間もハスクとして起き上がることがある。",
+ "subtitles.xenomorph.xeno.beam.charge": "背びれが光り、低くうなる",
+ "subtitles.xenomorph.xeno.beam.fire": "強酸の光線が轟く",
+ "subtitles.xenomorph.xeno.beam.burst": "酸が噴き上がる"
 }

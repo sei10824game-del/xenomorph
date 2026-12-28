@@ -450,13 +450,17 @@ public class XenoGameTests {
     public static void godzillamorph(GameTestHelper h) {
         floor(h);
         var sl = h.getLevel(); BlockPos o = h.absolutePos(new BlockPos(2, 2, 4));
-        var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(20, 2, 4)); vill.setInvulnerable(true);
+        var vill = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(20, 2, 4)); vill.setInvulnerable(true); vill.setNoGravity(true);                                     // the ray melts the ground from under it
         for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy < 6; dy++) sl.setBlock(o.offset(14, dy, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         int b0 = 0; for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy < 6; dy++) if (!sl.getBlockState(o.offset(14, dy, dz)).isAir()) b0++;
         final int before = b0;
         var g = (XenoEntity) h.spawnWithNoFreeWill(XenomorphMod.XENOS.get(Caste.GODZILLAMORPH).get(), new BlockPos(2, 2, 4));
         g.setNoAi(true); g.setInvulnerable(true); g.setTarget(vill); g.setYRot(-90); g.yBodyRot = -90; g.yHeadRot = -90;
         h.runAfterDelay(5, () -> g.startAttack(Attack.ACID_BEAM));
+        h.runAfterDelay(60, () -> {                                                                  // what the client is told to draw: through the target at half sweep, from one side of it to the other
+            var to = vill.position().add(0, vill.getBbHeight() * 0.5, 0).subtract(g.beamMouth()).normalize(); var side = to.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+            if (g.beamDir(XenoEntity.BEAM_TICKS / 2f).dot(to) < 0.995 || g.beamDir(0).dot(side) * g.beamDir(XenoEntity.BEAM_TICKS).dot(side) >= 0) throw new AssertionError("the ray does not sweep across its target");
+        });
         h.runAfterDelay(160, () -> {
             int after = 0; for (int dz = -3; dz <= 3; dz++) for (int dy = 0; dy < 6; dy++) if (!sl.getBlockState(o.offset(14, dy, dz)).isAir()) after++;
             long huggers = sl.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(o).inflate(40), e -> e instanceof com.xenomorph.entity.FacehuggerEntity).size();

@@ -242,12 +242,17 @@ public final class Sculpt {
     private static float[] T = new float[4096];                                       // render thread only
     /** Skip back faces. Only valid while the pose stack is relative to the eye, i.e. in the world and not in a GUI. */
     public boolean cull;
+    /** Colour of single parts in a glow pass (first three, 0..1); parts it does not know stay dark. The pass leaves the place it drew them at in the last three. */
+    Map<ModelPart, float[]> glow;
     private void draw(ModelPart p, PoseStack ps, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, int lod, boolean sheen) {
         if (!p.visible) return;
         ps.pushPose(); p.translateAndRotate(ps);
         Patch[] own = skin.get(p);
-        if (own != null && !p.skipDraw) {
+        float[] lit = glow == null ? null : glow.get(p);
+        if (own != null && !p.skipDraw && (glow == null || lit != null)) {
+            float R = lit == null ? r : r * lit[0], G = lit == null ? g : g * lit[1], B = lit == null ? b : b * lit[2];
             Matrix4f m = ps.last().pose(); Matrix3f q = ps.last().normal();
+            if (lit != null) { lit[3] = m.m30() - 0.2f * m.m10(); lit[4] = m.m31() - 0.2f * m.m11(); lit[5] = m.m32() - 0.2f * m.m12(); }
             for (Patch s : own) {
                 if (lod == 2 && s.size < 1.6f || lod == 1 && s.size < 0.7f || sheen && (s.kind == ROPE || s.kind == SOCKET)) continue;
                 float[] d = s.vert[lod]; int[] ix = s.quad[lod]; int n = d.length / 8; if (T.length < n * 8) T = new float[n * 12];
@@ -271,7 +276,7 @@ public final class Sculpt {
                         float ax = t[a2] - t[a0], ay = t[a2 + 1] - t[a0 + 1], az = t[a2 + 2] - t[a0 + 2], bx = t[a3] - t[a1], by = t[a3 + 1] - t[a1 + 1], bz = t[a3 + 2] - t[a1 + 2];
                         if ((ay * bz - az * by) * (t[a0] + t[a2]) + (az * bx - ax * bz) * (t[a0 + 1] + t[a2 + 1]) + (ax * by - ay * bx) * (t[a0 + 2] + t[a2 + 2]) > 0) continue;
                     }
-                    for (int k = 0; k < 4; k++) { int o = ix[i + k] * 8; vc.vertex(t[o], t[o + 1], t[o + 2], r, g, b, a, t[o + 6], t[o + 7], overlay, light, t[o + 3], t[o + 4], t[o + 5]); }
+                    for (int k = 0; k < 4; k++) { int o = ix[i + k] * 8; vc.vertex(t[o], t[o + 1], t[o + 2], R, G, B, a, t[o + 6], t[o + 7], overlay, light, t[o + 3], t[o + 4], t[o + 5]); }
                 }
             }
         }

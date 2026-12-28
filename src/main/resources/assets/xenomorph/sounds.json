@@ -245,5 +245,24 @@
    }
   ],
   "subtitle": "subtitles.xenomorph.xeno.v7.death"
+ },
+ "xeno.beam.charge": {
+  "sounds": [
+   "xenomorph:xeno/beam_charge"
+  ],
+  "subtitle": "subtitles.xenomorph.xeno.beam.charge"
+ },
+ "xeno.beam.fire": {
+  "sounds": [
+   "xenomorph:xeno/beam_fire"
+  ],
+  "subtitle": "subtitles.xenomorph.xeno.beam.fire"
+ },
+ "xeno.beam.burst": {
+  "sounds": [
+   "xenomorph:xeno/beam_burst1",
+   "xenomorph:xeno/beam_burst2"
+  ],
+  "subtitle": "subtitles.xenomorph.xeno.beam.burst"
  }
 }

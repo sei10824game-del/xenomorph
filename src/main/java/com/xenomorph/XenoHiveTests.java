@@ -74,6 +74,8 @@ public class XenoHiveTests {
     @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_cells")
     public static void hiveGrowsCells(GameTestHelper h) {
         var sl = h.getLevel(); BlockPos core = h.absolutePos(new BlockPos(4, 2, 4)).above(40); var hive = new HiveData.Entry(core, "k_queen");
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) sl.setChunkForced((core.getX() >> 4) + x, (core.getZ() >> 4) + z, true);      // what stands in a chunk that has only just been made cannot be counted yet
+        h.runAfterDelay(30, () -> {
         rock(sl, core.offset(-27, -7, -9), core.offset(27, 11, 27));
         sl.setBlock(core.offset(-20, 0, 2), Blocks.OAK_PLANKS.defaultBlockState(), 2);
         java.util.function.Supplier<HiveDig> dig = () -> new HiveDig(sl, core, 2, (x, z) -> core.getY() + 12, new Random(3));
@@ -86,7 +88,9 @@ public class XenoHiveTests {
         eggs.forEach(net.minecraft.world.entity.Entity::discard);
         var sick = new HiveData.Entry(core, "pathogen_queen"); check(Hive.chamber(sl, sick, new HiveDig(sl, core, 3, (x, z) -> core.getY() + 12, new Random(3)), 2, 0), "no pathogen cell");
         check(sl.getEntitiesOfClass(XenoEggEntity.class, new AABB(core).inflate(30)).isEmpty(), "the pathogen lays eggs");
-        var vermin = sl.getEntitiesOfClass(XenoEntity.class, new AABB(core).inflate(30)); check(!vermin.isEmpty() && vermin.stream().allMatch(e -> e.caste == Caste.PATHOGEN_POPPER), "no poppers in the pathogen nursery: " + vermin.size()); vermin.forEach(net.minecraft.world.entity.Entity::discard); h.succeed();
+        var vermin = sl.getEntitiesOfClass(XenoEntity.class, new AABB(core).inflate(30)); check(!vermin.isEmpty() && vermin.stream().allMatch(e -> e.caste == Caste.PATHOGEN_POPPER), "no poppers in the pathogen nursery: " + vermin.size()); vermin.forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) sl.setChunkForced((core.getX() >> 4) + x, (core.getZ() >> 4) + z, false);
+        h.succeed(); });
     }
 
     /** A node mends xenos and takes the cloak off everything else. */

@@ -102,13 +102,29 @@ public final class ClientSetup {
                     getParentModel().renderToBuffer(ps, buf.getBuffer(type), 0xF000F0, OverlayTexture.NO_OVERLAY, a * k[0], a * k[1], a * k[2], 1f);
                 }
             });
+            else if (c == Caste.GODZILLAMORPH) addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<XenoEntity, XenoModel>(this) {      // dorsal plates: smouldering at rest, lit one after the other for the ray
+                final net.minecraft.client.renderer.RenderType type = net.minecraft.client.renderer.RenderType.eyes(tex(c.id + "_glow"));
+                final java.util.Map<net.minecraft.client.model.geom.ModelPart, float[]> glow = new java.util.IdentityHashMap<>();
+                @Override public void render(PoseStack ps, MultiBufferSource buf, int light, XenoEntity e, float ls, float lsa, float pt, float age, float yaw, float pitch) {
+                    XenoModel m = getParentModel(); boolean on = AcidBeam.on(e); float t = e.attackTick + pt;
+                    for (int i = 0; i < m.fins.size(); i++) {
+                        float u = m.finAt.get(i), k = on ? AcidBeam.plate(t, u) : 0.4f + 0.12f * net.minecraft.util.Mth.sin(age * 0.06f - u * 3), hot = on ? net.minecraft.util.Mth.clamp((k - 0.4f) * 2.5f, 0, 1) : 0, white = net.minecraft.util.Mth.clamp((k - 1) * 0.6f, 0, 1); k = Math.min(1, k);      // pale blue embers, acid green under power, white at the crest of the wave
+                        float[] c = glow.computeIfAbsent(m.fins.get(i), p -> new float[6]); c[0] = k * (1 - hot * (0.38f - 0.38f * white)); c[1] = k; c[2] = k * (1 - hot * (0.72f - 0.6f * white));
+                    }
+                    m.sculpt.glow = glow; var vc = buf.getBuffer(type); m.sculpt.render(ps, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1, m.lod); float day = ((net.minecraft.client.multiplayer.ClientLevel) e.level()).getSkyDarken(pt); if (on) m.sculpt.render(ps, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, day, day, day, 1, m.lod); m.sculpt.glow = null;      // twice: the plates burn through broad daylight
+                    if (!on || !m.sculpt.cull) return;
+                    var rig = AcidBeam.rig(e); rig.seen = AcidBeam.clock; rig.plates.clear(); for (int i = 0; i < m.fins.size() - 6; i++) { float[] c = glow.get(m.fins.get(i)); rig.plates.add(home(c[3], c[4], c[5])); }
+                    ps.pushPose(); m.toMouth(ps); var at = ps.last().pose().getTranslation(new org.joml.Vector3f()); rig.mouth = home(at.x, at.y, at.z); ps.popPose();
+                }
+                private net.minecraft.world.phys.Vec3 home(float x, float y, float z) { return new net.minecraft.world.phys.Vec3(toBody.transformPosition(new org.joml.Vector3f(x, y, z))); }
+            });
             else if (c.glows()) addLayer(new net.minecraft.client.renderer.entity.layers.EyesLayer<XenoEntity, XenoModel>(this) {
                 final net.minecraft.client.renderer.RenderType type = net.minecraft.client.renderer.RenderType.eyes(tex(c.id + "_glow"));
                 @Override public net.minecraft.client.renderer.RenderType renderType() { return type; }
             });
         }
         private static final float[][] ASPECT = {{1f, 0.45f, 0.1f}, {0.45f, 0.85f, 1f}, {0.4f, 0.5f, 0.45f}, {1f, 0.1f, 0.12f}, {0.75f, 0.35f, 1f}, {1f, 1f, 1f}};
-        private static long frame; private static int spent;
+        private static long frame; private static int spent; private final org.joml.Matrix4f toBody = new org.joml.Matrix4f();   // from the eye's space back to the creature's feet
         @Override public void render(XenoEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
             double d = entityRenderDispatcher.distanceToSqr(e) / Math.max(1, e.caste.scale * e.caste.scale);
             long f = net.minecraft.Util.getMillis() / 16; if (f != frame) { frame = f; spent = 0; }
@@ -116,6 +132,7 @@ public final class ClientSetup {
             spent += model.sculpt.quads(model.lod);
             var at = ps.last().pose().getTranslation(new org.joml.Vector3f());                      // in the world the pose sits exactly as far away as the creature does; in a GUI it does not
             model.sculpt.cull = entityRenderDispatcher.camera != null && Math.abs(at.length() - e.getPosition(pt).distanceTo(entityRenderDispatcher.camera.getPosition())) < 0.75;
+            toBody.set(ps.last().pose()).invert();
             super.render(e, yaw, pt, ps, buf, light);
         }
         @Override public ResourceLocation getTextureLocation(XenoEntity e) { return texture; }

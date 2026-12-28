@@ -19,7 +19,7 @@ Mutant lineage: xenomorph versions of the Mutant Monsters mutants (Hulk, Bone, B
 
 Also: host-derived strains (gorilla, rhino, crocodile, scorpion, snake, mantis, saurian, lion-worm, jockey), aquatic strains (dolphin, shark, beluga, swimmer: they swim and dry out on land), burster variants (giant, multi, body, queen), Abomination, Larva, Earth xeno, Necromorph and Terminator crossovers, octo and flying facehuggers, seven per-family voices, the Spider Pig (feed a pig a fermented spider eye, then use Mutagen on it) and rare ruined Derelict Laboratories with Mutagen (config `labs`).
 
-Godzilla-morph (boss, 1000 hp): acid beam that sweeps and dissolves blocks where it lands (needs mobGriefing; config `acidMelt`), and a tail that keeps laying facehuggers. Spawns very rarely in the overworld.
+Godzilla-morph (boss, 1000 hp): an acid ray with its own effects: the dorsal plates light up from the tail to the neck, slam shut, and the ray breaks out of the jaws, sweeps across the target, dissolves blocks where it lands (needs mobGriefing; config `acidMelt`) and makes the ground erupt behind it; and a tail that keeps laying facehuggers. The camera shake follows the "Distortion Effects" slider, the amount of spray and vapour the "Particles" setting. Spawns very rarely in the overworld.
 
 Source notes and gaps: `docs/RESEARCH.md`.
 

@@ -64,6 +64,12 @@ public class XenoModel extends EntityModel<XenoEntity> {
         tail0 = hips.getChild("tail0");
         ModelPart p = tail0;
         for (int i = 0; i < TAIL; i++) { tail[i] = i == 0 ? tail0 : p.getChild("tail" + i); p = tail[i]; }
+        if (c == Caste.GODZILLAMORPH) {
+            int n = Math.min(TAIL, spec(c).tailSegs); for (int i = n - 1; i >= 0; i--) { fins.add(tail[i]); finAt.add(0.5f * (n - 1 - i) / (n - 1)); }
+            for (int i = 3; i >= 0; i--) { fins.add(hips.getChild("hfin" + i)); finAt.add(0.70f - 0.05f * i); }
+            for (int i = 3; i >= 0; i--) { fins.add(chest.getChild("fin" + i)); finAt.add(1 - 0.08f * i); }
+            for (int i = 4; i < 10; i++) { fins.add(chest.getChild("fin" + i)); finAt.add(1 - 0.1f * (i / 2 - 2)); }
+        }
     }
 
     // ------------------------------------------------------------------ geometry
@@ -1047,8 +1053,24 @@ public class XenoModel extends EntityModel<XenoEntity> {
         if (wings != null) wings(e, age);
         mutantAnim(e, age, pt);
         signature(e, age);
+        if (AcidBeam.on(e)) aimBeam(e, e.attackTick + pt);
         flow(e, age);
     }
+
+    /** The Godzilla-morph's dorsal plates from the tip of the tail (0) to the neck (1), for the light that climbs them. */
+    final java.util.List<ModelPart> fins = new java.util.ArrayList<>(); final java.util.List<Float> finAt = new java.util.ArrayList<>();
+    /** Head, neck and chest share the turn onto the ray; whatever the pose left over, the skull ends up looking straight down it. */
+    private void aimBeam(XenoEntity e, float t) {
+        for (int i = 0; i < fins.size(); i++) { ModelPart f = fins.get(i); if (finAt.get(i) < 0.55f) continue; float k = AcidBeam.spread(t, finAt.get(i)); f.yScale = k; f.zScale = 0.5f + 0.5f * k; f.xScale = k; }
+        float w = Anim.kf(t, 29, 0, AcidBeam.HIT, 1, AcidBeam.HIT + AcidBeam.BLAST + 1, 1, 89, 0); if (w <= 0) return;
+        var d = e.beamDir(Math.max(0, t - AcidBeam.HIT)); float yaw = Mth.clamp(Mth.wrapDegrees((float) Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG - 90 - e.yBodyRot), -80, 80) * Mth.DEG_TO_RAD, down = Mth.clamp((float) -Math.asin(d.y), -0.9f, 0.9f);
+        chest.yRot += 0.35f * yaw * w; neck.yRot = Mth.lerp(w, neck.yRot, 0.3f * yaw); neck.xRot += 0.35f * down * w;
+        var up = new org.joml.Quaternionf(); for (ModelPart p : new ModelPart[]{root, hips, body, chest, neck}) up.mul(new org.joml.Quaternionf().rotationZYX(p.zRot, p.yRot, p.xRot));
+        var q = new org.joml.Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot).slerp(up.conjugate().mul(new org.joml.Quaternionf().rotationZYX(0.03f * Mth.sin(t * 3.3f), yaw, down)), w).getEulerAnglesZYX(new org.joml.Vector3f());
+        head.xRot = q.x; head.yRot = q.y; head.zRot = q.z;
+    }
+    /** Carries the pose stack between the jaws. */
+    void toMouth(com.mojang.blaze3d.vertex.PoseStack ps) { for (ModelPart p : new ModelPart[]{root, hips, body, chest, neck, head}) p.translateAndRotate(ps); ps.translate(0, 0.06, -0.5); }
 
     /** Carries the body over from wherever the last attack left it, so chained and interrupted moves run into each other instead of snapping. */
     private void flow(XenoEntity e, float age) {
@@ -1411,7 +1433,18 @@ public class XenoModel extends EntityModel<XenoEntity> {
                     for (int s = 0; s < 2; s++) { A[s][0] = kf(t, 0, -0.6f, 10, -1.15f, 26, -0.6f); A[s][1] = (s == 0 ? 1 : -1) * 0.4f; A[s][3] = 1.2f; A[s][5] = aw * 0.8f; }
                     for (int i = 0; i < TAIL; i++) tailPitch[i] -= 0.05f * i * gather;
                 }
-                case SCREECH, ROAR_BLAST, ACID_BEAM -> {
+                case ACID_BEAM -> {                                     // draws breath and rears while the plates light, gulps as they slam shut, then throws its weight behind the ray; aimBeam() turns the head onto it
+                    float rear = kf(t, 0, 0, 20, 1, 27, 1.1f, 31, 0.55f, 34, -0.35f, 37, -0.2f, 78, -0.16f, 90, 0), gulp = kf(t, 26, 0, 30, 1, 34, 0), fire = kf(t, 32, 0, 34, 1, 78, 1, 84, 0);
+                    float shake = Mth.sin(t * 3.3f) * (0.35f * kf(t, 14, 0, 28, 1, 31, 0) + fire), heave = Mth.sin(t * 0.45f);
+                    P = Mth.lerp(b * Math.max(0, rear), P, 0.16f); chestX += -0.34f * Math.max(0, rear) - 0.55f * Math.min(0, rear) + 0.2f * gulp; neckX += -0.40f * Math.max(0, rear) + 0.35f * gulp; headX += -0.42f * Math.max(0, rear) + 0.55f * gulp;
+                    jawOpen += kf(t, 0, 0, 10, 0.42f, 25, 0.6f, 30, 0.02f, 32, 0.1f, 34, 1.45f, 76, 1.4f, 84, 0.45f, 90, 0);
+                    crouch += 1.1f * gulp + 2.0f * fire + 0.15f * shake * fire; hipZ += kf(t, 0, 0, 24, 1.6f, 31, 2.0f, 34, -1.8f, 37, -0.4f, 78, 0.6f, 90, 0);           // the recoil pushes it back step by step
+                    chestScale = 1 + 0.15f * kf(t, 4, 0, 26, 1, 34, 0.3f, 76, -0.1f, 88, 0) + 0.02f * heave * fire; neckScale = 1 + 0.16f * gulp + 0.07f * fire * (1 + Mth.sin(t * 1.7f)); 
+                    bodyY += shake * 0.018f; chestZ += shake * 0.018f; headZ += shake * 0.02f;
+                    for (int s = 0; s < 2; s++) { float sg = s == 0 ? 1 : -1; A[s][0] = kf(t, 0, -0.6f, 24, -0.95f, 31, -1.15f, 34, -0.1f, 78, -0.2f, 90, -0.6f) + shake * 0.03f; A[s][1] = sg * kf(t, 0, 0.1f, 24, 0.35f, 31, 0.1f, 34, 0.75f, 78, 0.65f, 90, 0.1f); A[s][3] = kf(t, 0, 0.9f, 24, 1.5f, 34, 0.75f, 78, 0.85f, 90, 0.9f); A[s][5] = aw * 0.9f; }
+                    for (int i = 0; i < TAIL; i++) { tailPitch[i] -= (0.05f * Math.max(0, rear) + 0.012f * fire) * (i < 5 ? 1 : 0.6f); tailYaw[i] += 0.05f * Mth.sin(t * 0.35f - i * 0.6f) * (1 - gulp); }
+                }
+                case SCREECH, ROAR_BLAST -> {
                     float in = kf(t, 0, 0, 10, 1, 16, 1, 40, 1, 44, 0);
                     float shake = Mth.sin(t * 3.1f) * kf(t, 14, 0, 17, 1, 38, 1, 44, 0);
                     headX += kf(t, 0, 0, 10, -0.95f, 16, -0.9f, 40, -0.85f, 44, 0);

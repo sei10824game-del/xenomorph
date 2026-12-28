@@ -43,6 +43,8 @@ public class XenoEntity extends Monster {
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PINNED = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // id of the victim lying under us, -1 = none
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> SINCE = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.LONG);   // game time at which the attack began
+    private static final EntityDataAccessor<Float> BEAM_YAW = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.FLOAT), BEAM_PITCH = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.FLOAT);   // where the Godzilla-morph points its ray
     private static final EntityDataAccessor<Integer> SIG = SynchedEntityData.defineId(XenoEntity.class, EntityDataSerializers.INT);   // state of the caste's signature: plates left, shield charge, growth stage, second life...
 
     public final Caste caste;
@@ -103,6 +105,9 @@ public class XenoEntity extends Monster {
         entityData.define(HANG, false);
         entityData.define(VET, 0);
         entityData.define(SIG, 0);
+        entityData.define(SINCE, 0L);
+        entityData.define(BEAM_YAW, 0f);
+        entityData.define(BEAM_PITCH, 0f);
     }
     public XenoTactics.Move move() { return XenoTactics.Move.values()[entityData.get(MOVE)]; }
     void setMove(XenoTactics.Move m) { entityData.set(MOVE, m.ordinal()); }
@@ -120,7 +125,22 @@ public class XenoEntity extends Monster {
     public float growth() { return caste == Caste.ULTRAMORPH ? 1 + 0.05f * sig() : 1; }
     /** > 0 for the fleeting copies shed by CLONE_SPLIT: frail, drop nothing, vanish when the timer runs out. */
     public int cloneTicks, shellTicks;
-    public float beamYaw, beamPitch;   // Godzilla-morph acid beam aim
+
+    // ---- the Godzilla-morph's acid ray: one course for the server, which hurts and melts along it, and for the client, which draws it
+    public static final int BEAM_TICKS = 44;
+    public static final double BEAM_REACH = 48;
+    void aimBeam(LivingEntity target) {
+        Vec3 d = target == null ? fwd().add(0, -0.15, 0) : target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(beamMouth());
+        entityData.set(BEAM_YAW, (float) Math.atan2(d.z, d.x)); entityData.set(BEAM_PITCH, (float) Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+    }
+    public Vec3 beamMouth() { return position().add(fwd().scale(caste.scale * 0.9)).add(0, getBbHeight() * 0.78, 0); }
+    /** Direction n ticks after the ray broke out: it sweeps from one side of the target to the other, nodding. */
+    public Vec3 beamDir(float n) {
+        n = Mth.clamp(n, 0, BEAM_TICKS); float yaw = entityData.get(BEAM_YAW) + (n - BEAM_TICKS / 2f) * 0.012f, pit = entityData.get(BEAM_PITCH) - 0.05f * Mth.sin(n * 0.2f);
+        return new Vec3(Math.cos(yaw) * Math.cos(pit), Math.sin(pit), Math.sin(yaw) * Math.cos(pit));
+    }
+    public net.minecraft.world.phys.BlockHitResult beamHit(Vec3 from, Vec3 dir) { return level().clip(new net.minecraft.world.level.ClipContext(from, from.add(dir.scale(BEAM_REACH)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)); }
+
     public int shieldLayers() { return caste == Caste.BLAZE_XENO ? (int) Math.ceil(shieldHp / 30f) : 0; }
     private float shieldHp = 90;     // blaze layers: 3 x 30 absorb before the body is touched
     private int shieldIdle, enrage, lastHitTick;
@@ -203,6 +223,9 @@ public class XenoEntity extends Monster {
     public boolean isBiped() { return entityData.get(BIPED); }
     public Attack attack() { return Attack.values()[entityData.get(ATTACK)]; }
 
+    /** Client: brings the attack back in step with the server when it has slipped by more than `slack` ticks: seen from halfway through, slow frames, or a culling mod that stops ticking what is out of sight. */
+    public void catchUp(int slack) { int t = (int) Mth.clamp(level().getGameTime() - entityData.get(SINCE), 0, attack().duration); if (Math.abs(t - attackTick) > slack) attackTick = t; }
+
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (key == ATTACK) attackTick = 0;
@@ -251,6 +274,7 @@ public class XenoEntity extends Monster {
 
     // ---------- attack control ----------
     public void startAttack(Attack a) {
+        entityData.set(SINCE, level().getGameTime());
         entityData.set(ATTACK, a.ordinal());
         attackTick = 0; held = null; impaled = false; landed = false; tac.begin();
         LivingEntity t = getTarget();
@@ -293,7 +317,7 @@ public class XenoEntity extends Monster {
     public float landAmt, landAmtO, airVy; boolean wasAir;
     @Override public void tick() {
         super.tick();
-        if (attack() != Attack.NONE) attackTick++;
+        if (attack() != Attack.NONE) { attackTick++; if (level().isClientSide) catchUp(3); }
         if (!level().isClientSide) lay(held != null && held.isAlive() && isAlive() && attackTick > attack().hit && (attack() == Attack.EXECUTE || attack() == Attack.ABDUCT) ? held : null);
         if (level().isClientSide) {
             LivingEntity pin = entityData.get(PINNED) >= 0 && isAlive() && level().getEntity(entityData.get(PINNED)) instanceof LivingEntity v ? v : null;

@@ -507,5 +507,8 @@
  "trait.xenomorph.pathogen_popper": "Swarm: hatches in threes. Wounded, it lights up, rushes you and bursts into acid, setting off its siblings.",
  "entity.xenomorph.pathogen_husk": "Pathogen Husk",
  "item.xenomorph.pathogen_husk_spawn_egg": "Pathogen Husk Spawn Egg",
- "trait.xenomorph.pathogen_husk": "Infected human: frail alone, but every husk beside it adds 8% to its blows (up to 40%). People it kills may rise as more of them."
+ "trait.xenomorph.pathogen_husk": "Infected human: frail alone, but every husk beside it adds 8% to its blows (up to 40%). People it kills may rise as more of them.",
+ "subtitles.xenomorph.xeno.beam.charge": "Dorsal plates hum",
+ "subtitles.xenomorph.xeno.beam.fire": "Acid ray roars",
+ "subtitles.xenomorph.xeno.beam.burst": "Acid erupts"
 }

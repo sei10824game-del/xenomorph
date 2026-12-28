@@ -71,7 +71,8 @@ public class XenomorphMod {
         return v;
     }
     public static final RegistryObject<net.minecraft.sounds.SoundEvent> HISS = snd("xeno.hiss"), SCREECH = snd("xeno.screech"), HURT = snd("xeno.hurt"), DEATH = snd("xeno.death"),
-            ATTACK = snd("xeno.attack"), SKITTER = snd("xeno.skitter"), SIZZLE = snd("xeno.sizzle"), BOSS_THEME = snd("xeno.boss_theme");
+            ATTACK = snd("xeno.attack"), SKITTER = snd("xeno.skitter"), SIZZLE = snd("xeno.sizzle"), BOSS_THEME = snd("xeno.boss_theme"),
+            BEAM_CHARGE = snd("xeno.beam.charge"), BEAM_FIRE = snd("xeno.beam.fire"), BEAM_BURST = snd("xeno.beam.burst");
     static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, ID);
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
 

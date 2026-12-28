@@ -110,6 +110,7 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
+            workingDirectory project.file('build/gametest')      // its own world, new on every run (see below)
             property 'forge.enabledGameTestNamespaces', mod_id
         }
 
@@ -222,3 +223,6 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
+
+// what earlier runs left behind (water, holes, mobs) used to leak into the tests
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { doFirst { delete 'build/gametest/world'; copy { from 'tools/gameteststructures'; into 'build/gametest/gameteststructures' } } }
