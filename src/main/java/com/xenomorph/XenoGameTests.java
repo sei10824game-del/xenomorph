@@ -66,7 +66,17 @@ public class XenoGameTests {
         });
     }
 
-    private static void floor(GameTestHelper h) { for (int x = -6; x < 24; x++) for (int z = -2; z < 12; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE); }
+    private static BlockPos arena;
+    /** The arenas reach beyond the plot of their test, often into the next chunk, where nobody moves or is even found until that chunk ticks: load the surroundings and wait for them. */
+    public static void ground(GameTestHelper h) {
+        var sl = h.getLevel(); var cs = sl.getChunkSource(); BlockPos at = h.absolutePos(new BlockPos(9, 2, 4));
+        if (arena != null) force(sl, arena, false); force(sl, arena = at, true);
+        java.util.function.BooleanSupplier ready = () -> { for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (!sl.isPositionEntityTicking(at.offset(x * 16, 0, z * 16))) return false; return true; };
+        for (long end = System.nanoTime() + 20_000_000_000L; !ready.getAsBoolean() && System.nanoTime() < end; ) { cs.tick(() -> true, false); if (!cs.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(200_000); }
+        if (!ready.getAsBoolean()) throw new AssertionError("the arena does not load");
+    }
+    private static void force(net.minecraft.server.level.ServerLevel sl, BlockPos at, boolean on) { for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) sl.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, on); }
+    private static void floor(GameTestHelper h) { ground(h); for (int x = -6; x < 24; x++) for (int z = -2; z < 12; z++) for (int y : new int[]{13, 1}) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE); }      // the lid holds back gravel and lava above
 
     /** A brute told to charge must cover ground, on open floor. */
     @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 120, batch = "b_charge")
@@ -404,16 +414,16 @@ public class XenoGameTests {
         var sl = h.getLevel();
         BlockPos core = h.absolutePos(new BlockPos(4, 2, 4)).above(4);
         var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
-        for (int i = -3; i < 40; i++) for (int w = -3; w <= 3; w++) for (int y = core.getY() - 6; y <= core.getY() + 12; y++) sl.setBlock(core.offset(i, y - core.getY(), w), stone, 2);
+        for (int i = -3; i < 40; i++) for (int w = -4; w <= 4; w++) for (int y = core.getY() - 6; y <= core.getY() + 12; y++) sl.setBlock(core.offset(i, y - core.getY(), w), stone, 2);
         for (int i = 4; i < 16; i++) for (int dy = 0; dy < 3; dy++) {
-            sl.setBlock(core.offset(i, -4 + (i - 4) + 4 + dy, 0), net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 2);     // gravel roof directly above the passage
-            sl.setBlock(core.offset(i, -4 + (i - 4) + 1, 2), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);           // water in the side wall
+            sl.setBlock(core.offset(i, -4 + (i - 4) + 5 + dy, 0), net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 2);     // gravel roof directly above the passage
+            sl.setBlock(core.offset(i, -4 + (i - 4) + 1, 3), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);           // water in the side wall
         }
         Hive.tunnel(sl, core, 4, (x, z) -> core.getY() + 10);
         BlockPos mid = core.offset(8, -4 + 4, 0);
-        for (int y = 0; y < 4; y++) if (!sl.getBlockState(mid.above(y)).isAir()) throw new AssertionError("tunnel blocked at height " + y + ": " + sl.getBlockState(mid.above(y)));
-        if (sl.getBlockState(mid.above(4)).is(net.minecraft.world.level.block.Blocks.GRAVEL)) throw new AssertionError("gravel left directly over the passage");
-        if (!sl.getBlockState(mid.offset(0, 1, 2)).is(XenomorphMod.RESIN.get())) throw new AssertionError("water in the wall was not sealed: " + sl.getBlockState(mid.offset(0, 1, 2)));
+        for (int y = 0; y < 5; y++) if (!sl.getBlockState(mid.above(y)).isAir()) throw new AssertionError("tunnel blocked at height " + y + ": " + sl.getBlockState(mid.above(y)));
+        if (sl.getBlockState(mid.above(5)).is(net.minecraft.world.level.block.Blocks.GRAVEL)) throw new AssertionError("gravel left directly over the passage");
+        if (!sl.getBlockState(mid.offset(0, 1, 3)).is(XenomorphMod.RESIN.get())) throw new AssertionError("water in the wall was not sealed: " + sl.getBlockState(mid.offset(0, 1, 3)));
         h.succeed();
     }
 

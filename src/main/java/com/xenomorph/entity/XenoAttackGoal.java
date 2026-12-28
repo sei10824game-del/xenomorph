@@ -35,8 +35,11 @@ public class XenoAttackGoal extends Goal {
             }
         }
         if (stalkCool > 0) stalkCool--;
-        boolean led = x.tac.steer(t, d);
+        x.hive.doubt(t, d); if (x.getTarget() == null) return;
+        boolean post = x.hive.stays(t), led = !post && x.tac.steer(t, d);
         if (led) { if (!x.tac.mayStrike()) return; }
+        else if (post) x.hive.post();                                   // a queen and her heaviest guards let the prey come to them
+        else if (!x.isClimbing() && x.hive.lead(t)) { stuck = 0; return; }
         else if (x.isClimbing()) {                                  // on a wall: keep pressing toward the prey, don't let path recalcs pull it back down
             x.getNavigation().stop(); x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.3);
         } else if (--repath <= 0) {
@@ -51,7 +54,7 @@ public class XenoAttackGoal extends Goal {
             if (!x.getNavigation().moveTo(t, sp) || x.getNavigation().isDone() && d > x.reach())
                 x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), sp);
         }
-        if (!led && ++stuck >= 10) {                         // watchdog: barely moved for a second while chasing (goals tick every other tick)
+        if (!led && !post && ++stuck >= 10) {                         // watchdog: barely moved for a second while chasing (goals tick every other tick)
             stuck = 0; x.tac.sealedOut(t, d); if (x.attack() != Attack.NONE) return;
             if (x.position().distanceToSqr(lastPos) < 0.25 && d > 3) { x.getJumpControl().jump(); x.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.3); x.getNavigation().stop(); repath = 0; }
             lastPos = x.position();

@@ -13,7 +13,7 @@ public final class XenoConfig {
     public static double hiveFreq() { return switch (PRESET.get().toLowerCase()) { case "easy" -> 0.5; case "nightmare" -> 2.0; default -> 1.0; }; }
     public static final ForgeConfigSpec.BooleanValue ACID_DAMAGES_ARMOR, ENABLE_CEILING_AMBUSH;
     public static final ForgeConfigSpec.DoubleValue DAMAGE_MULTIPLIER;
-    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, HIVE_GROWTH, HIVE_FOG, LABS, ACID_MELT, ABDUCTION, ACID_BREACH, SIGNATURES, SMASH_WALLS;
+    public static final ForgeConfigSpec.BooleanValue FIGHT_OTHER_MONSTERS, HIVE_CREEP, HIVE_RAIDS, HIVE_HUNTS, HIVE_GROWTH, HIVE_FOG, LABS, ACID_MELT, ABDUCTION, ACID_BREACH, SIGNATURES, SMASH_WALLS;
     public static final ForgeConfigSpec.DoubleValue LAST_STAND;
 
     static {
@@ -27,6 +27,7 @@ public final class XenoConfig {
         HIVE_CREEP = b.comment("Hive nodes and workers slowly turn exposed stone, dirt and wood close to them into resin. Turn off to leave terrain untouched.").define("hiveCreep", true);
         HIVE_RAIDS = b.comment("Guarded hives periodically send a raiding party at bosses and rival queens first, otherwise the nearest settlement or creature (villagers, golems, survival players, other mods mobs) 30-160 blocks away.").define("hiveRaids", true);
         HIVE_GROWTH = b.comment("Guarded hives dig further chambers over time (only through untouched rock, never through buildings) and crown a new queen when theirs has been dead for a while.").define("hiveGrowth", true);
+        HIVE_HUNTS = b.comment("At night a few of a hive's brood climb out to hunt within 64 blocks of its mouth and are back by morning.").define("hiveHunts", true);
         HIVE_FOG = b.comment("Warm mist inside hives (client side).").define("hiveFog", true);
         LABS = b.comment("Rare ruined surface laboratories (Derelict Laboratory) with Mutagen and brewing supplies.").define("labs", true);
         ACID_MELT = b.comment("The Godzilla-morph's acid beam dissolves blocks where it lands (also needs the mobGriefing game rule).").define("acidMelt", true);

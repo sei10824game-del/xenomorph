@@ -33,8 +33,9 @@ import java.util.List;
 public class XenoTraitsTests {
     private static void need(boolean ok, String why) { if (!ok) throw new GameTestAssertException(why); }
     private static void fill(GameTestHelper h, int x0, int y0, int z0, int x1, int y1, int z1, Block b) { for (BlockPos q : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) h.setBlock(q.immutable(), b); }
+    private static String wet(GameTestHelper h) { var m = new java.util.TreeMap<String, Integer>(); for (BlockPos q : BlockPos.betweenClosed(-6, 2, -4, 24, 12, 13)) { var b = h.getBlockState(q.immutable()); if (!b.isAir()) m.merge(b.getBlock().getDescriptionId(), 1, Integer::sum); } return m.toString(); }
     private static void clear(GameTestHelper h) { var old = new java.util.ArrayList<Entity>(); h.getLevel().getAllEntities().forEach(old::add); for (var e : old) if (e instanceof Mob || e instanceof Projectile || e instanceof XenoEggEntity || e instanceof ItemEntity) e.discard(); }
-    private static void arena(GameTestHelper h) { clear(h); fill(h, -6, 2, -4, 24, 12, 13, Blocks.AIR); fill(h, -6, -2, -4, 24, 1, 13, Blocks.DIRT); XenoConfig.LAST_STAND.set(0.0); XenoConfig.ENABLE_CEILING_AMBUSH.set(false); }
+    private static void arena(GameTestHelper h) { com.xenomorph.XenoGameTests.ground(h); clear(h); fill(h, -7, 13, -5, 25, 13, 14, Blocks.STONE); fill(h, -6, 2, -4, 24, 12, 13, Blocks.AIR); fill(h, -6, -2, -4, 24, 1, 13, Blocks.DIRT); XenoConfig.LAST_STAND.set(0.0); XenoConfig.ENABLE_CEILING_AMBUSH.set(false); }
     private static XenoEntity xeno(GameTestHelper h, Caste c, double x, double z) { return xeno(h, c, x, z, false); }
     private static XenoEntity xeno(GameTestHelper h, Caste c, double x, double z, boolean will) {
         var t = XenomorphMod.XENOS.get(c).get(); XenoEntity e = (XenoEntity) (will ? h.spawn(t, new BlockPos((int) x, 2, (int) z)) : h.spawnWithNoFreeWill(t, new BlockPos((int) x, 2, (int) z))); e.setPersistenceRequired(); face(e, 1, 0); return e;
@@ -116,7 +117,7 @@ public class XenoTraitsTests {
         lost(xeno(h, Caste.CLONE_QUEEN, 8, 8), claw(f), 9999); need(count(h, Caste.NEWBORN) == 1, "no Newborn");
         lost(xeno(h, Caste.CARRIER, 12, 4), claw(f), 9999); need(h.getLevel().getEntitiesOfClass(FacehuggerEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(60)).size() >= 3, "carrier was empty");
         XenoEntity w = xeno(h, Caste.RED_WARRIOR, 14, 8), v = xeno(h, Caste.RED_DRONE, 14, 6); lost(v, claw(f), 9999); need(w.tr.rage() == 1, "nobody mourns the red drone");
-        XenoEntity b1 = xeno(h, Caste.BURSTER, 18, 4), b2 = xeno(h, Caste.BURSTER, 20, 4); lost(b1, claw(f), 9999); need(!b2.isAlive(), "no chain reaction");
+        XenoEntity b1 = xeno(h, Caste.BURSTER, 18, 4), b2 = xeno(h, Caste.BURSTER, 20, 4); lost(b1, claw(f), 9999); need(!b2.isAlive(), "no chain reaction: " + b1.isAlive() + " " + b2.getHealth() + "/" + b2.getMaxHealth() + " " + b1.position() + " " + b2.position() + " last " + b2.getLastDamageSource() + " move " + b2.move() + " inv " + b2.invulnerableTime + " " + b1.getHealth());
         h.succeed();
     }
 
@@ -208,7 +209,7 @@ public class XenoTraitsTests {
     public static void stalkerCloaksAndSlipsAway(GameTestHelper h) {
         arena(h); XenoEntity x = xeno(h, Caste.PATHOGEN_STALKER, 4, 4, true); Mob v = foe(h, EntityType.IRON_GOLEM, 7, 4, 1000); int[] step = {0};
         h.onEachTick(() -> {
-            if (step[0] == 0 && x.tickCount > 60 && x.isInvisible()) { step[0] = 1; need(x.tr.edge(v) > 1.5f && !x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "no strike out of hiding"); x.setHealth(16); lost(x, claw(v), 4); need(x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY) && x.tac.fleeing(), "stands and dies"); }
+            if (step[0] == 0 && x.tickCount > 60 && x.isInvisible()) { step[0] = 1; need(x.tr.edge(v) > 1.5f && !x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "no strike out of hiding"); x.setHealth(16); lost(x, claw(v), 4); need(x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY) && x.tac.fleeing(), "stands and dies: " + x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY) + " flees " + x.tac.fleeing() + " hp " + x.getHealth() + " " + x.move() + " " + wet(h)); }
         });
         h.succeedWhen(() -> need(step[0] == 1 && x.isAlive() && x.getHealth() > x.getMaxHealth() * 0.5f, "never cloaked or healed: " + step[0] + " hp " + x.getHealth()));
     }
@@ -216,6 +217,6 @@ public class XenoTraitsTests {
     public static void poppersSwarmAndBurst(GameTestHelper h) {
         arena(h); XenoEntity x = xeno(h, Caste.PATHOGEN_POPPER, 4, 4, true); Mob v = foe(h, EntityType.VILLAGER, 6, 4, 200); boolean[] lit = {false};
         h.onEachTick(() -> { if (!lit[0] && count(h, Caste.PATHOGEN_POPPER) == 3) { lit[0] = true; x.setTarget(v); lost(x, claw(v), 5.5f); } });
-        h.succeedWhen(() -> need(lit[0] && !x.isAlive() && v.getHealth() < v.getMaxHealth() - 3 && count(h, Caste.PATHOGEN_POPPER) == 0, "poppers left " + count(h, Caste.PATHOGEN_POPPER) + " victim " + v.getHealth()));
+        h.succeedWhen(() -> need(lit[0] && !x.isAlive() && v.getHealth() < v.getMaxHealth() - 3 && count(h, Caste.PATHOGEN_POPPER) == 0, "poppers left " + count(h, Caste.PATHOGEN_POPPER) + " victim " + v.getHealth() + " lit " + lit[0] + " alive " + x.isAlive() + " hp " + x.getHealth() + " d " + x.distanceTo(v) + " " + x.attack() + " " + wet(h)));
     }
 }

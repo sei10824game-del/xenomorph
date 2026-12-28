@@ -3,6 +3,8 @@ package com.xenomorph;
 import com.xenomorph.entity.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -64,6 +66,7 @@ public final class Hive {
         if (sl.getGameTime() % 6000 == 3000) regrow(sl);
         if (sl.getGameTime() % 20 == 0) warnTerritory(sl);
         if (sl.getGameTime() % 100 == 40) mend(sl);
+        if (sl.getGameTime() % 200 == 90) gather(sl);
         if (sl.getGameTime() % 12000 == 6000 && XenoConfig.HIVE_RAIDS.get()) raid(sl);
         Job j = JOBS.peek();
         if (j == null || j.level != sl || j.due > sl.getGameTime()) return;
@@ -85,45 +88,81 @@ public final class Hive {
         }
     }
 
-    /** Every 10 minutes a guarded hive may send a raiding party at the nearest settlement (villager, golem or survival player) 30-160 blocks away. */
+    // ------------------------------------------------------------------ out and back
+    private static void way(HiveData.Life l, int[] w, boolean wide) { l.way = w == null ? -1 : w[0] + 1; if (w != null) { l.from = w[1]; l.to = w[2]; } l.wide = wide; }
+    /** Every ten seconds: the brood learns which hive it belongs to and where the stair is, and by night a party leaves to hunt. */
+    private static void gather(ServerLevel sl) {
+        var data = HiveData.get(sl);
+        for (HiveData.Entry h : java.util.List.copyOf(data.hives)) if (data.isTunneled(h.pos()) && sl.isPositionEntityTicking(h.pos())) {
+            var life = data.life(h.pos());
+            if (life.way == 0) { var dig = dig(sl, h); int[] w = dig.find(); way(life, w, w != null && dig.widen(w[0], w[1], w[2])); }          // dug by an older version
+            else if (life.way > 0) { var dig = dig(sl, h); if (dig.flooded(life.way - 1, life.from, life.to)) { int[] w = dig.drain(life.way - 1, life.from, life.to, life.cells | 1 << life.way - 1); way(life, w, w != null && (life.wide || w[0] != life.way - 1)); if (w != null) life.cells |= 1 << w[0]; data.setDirty(); } }
+            for (XenoEntity x : brood(sl, h, 26)) if (x.home == null && x.isPersistenceRequired() && XenoEntity.faction(x) == kin(h)) x.home = h.pos();
+            if (sl.isNight() && XenoConfig.HIVE_HUNTS.get()) hunt(sl, h);
+        }
+    }
+    private static int kin(HiveData.Entry h) { for (Caste c : Caste.values()) if (c.id.equals(h.kind())) return XenoEntity.faction(c); return 1; }
+    /** Members of the brood at home that can be sent out, fastest first. */
+    private static java.util.List<XenoEntity> ready(ServerLevel sl, HiveData.Entry h) {
+        var l = new java.util.ArrayList<>(brood(sl, h, 26)); l.removeIf(x -> !h.pos().equals(x.home) || !x.hive.ready()); l.sort(java.util.Comparator.comparingDouble(x -> -x.caste.speed)); return l;
+    }
+    /** Half of the brood that is at home climbs out, five at most; a new party leaves three minutes later at the earliest. Returns how many went. */
+    static int hunt(ServerLevel sl, HiveData.Entry h) {
+        var life = HiveData.get(sl).life(h.pos()); var route = HiveData.get(sl).route(h.pos()); if (route == null || sl.getGameTime() < life.hunt) return 0;
+        var party = ready(sl, h); if (party.size() < 3) return 0;
+        life.hunt = sl.getGameTime() + 3600; int n = Mth.clamp(party.size() / 2, 2, 5); var m = route.at(route.to());
+        var scent = prey(sl, party.get(0), BlockPos.containing(m), 0, 64); LivingEntity q = scent.isEmpty() ? null : scent.get(0);
+        for (int i = 0; i < n; i++) party.get(i).hive.send(HiveGoal.Errand.HUNT, q);
+        return n;
+    }
+    /** What a hive goes after between min and max blocks from a place, best first: people and golems before monsters, near before far. Livestock, bats and fish are not worth the way unless they are huge, nor is anything deep underground. */
+    private static java.util.List<LivingEntity> prey(ServerLevel sl, XenoEntity guard, BlockPos from, double min, double max) {
+        var l = sl.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(from).inflate(max), e -> e.isAlive() && sl.isPositionEntityTicking(e.blockPosition()) && from.distSqr(e.blockPosition()) >= min * min && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !guard.friendly(e)
+                && !(e instanceof net.minecraft.world.entity.player.Player pl && (pl.isCreative() || pl.isSpectator())) && !(e.getMaxHealth() < 40 && (e instanceof net.minecraft.world.entity.animal.Animal || e instanceof net.minecraft.world.entity.ambient.AmbientCreature || e instanceof net.minecraft.world.entity.animal.WaterAnimal))
+                && (big(e) || e.getY() > sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 9));
+        l.sort(java.util.Comparator.comparingDouble(e -> from.distSqr(e.blockPosition()) * (e instanceof net.minecraft.world.entity.player.Player || e instanceof net.minecraft.world.entity.npc.AbstractVillager || e instanceof net.minecraft.world.entity.animal.AbstractGolem ? 1 : 9))); return l;
+    }
+    private static boolean big(LivingEntity e) { return e.getMaxHealth() >= 150 || e instanceof XenoEntity q && q.caste.attacks.contains(Attack.LAY); }
+
+    /** Every 10 minutes a guarded hive may send a raiding party at a boss or rival queen, or else the nearest settlement, 30-160 blocks away. */
     private static void raid(ServerLevel sl) {
         Random r = new Random(sl.getGameTime());
         for (HiveData.Entry h : HiveData.get(sl).hives) raidOne(sl, h, r, false);
     }
     /** One hive's raid roll; force skips the 1-in-3 chance (used by tests). Returns how many raiders were sent. */
     static int raidOne(ServerLevel sl, HiveData.Entry h, Random r, boolean force) {
-        {
-            if (!sl.isLoaded(h.pos()) || (!force && r.nextInt(3) != 0)) return 0;
-            var box = new net.minecraft.world.phys.AABB(h.pos()).inflate(16);
-            if (sl.getEntitiesOfClass(XenoEntity.class, box).size() < 3) return 0;
-            XenoEntity guard = sl.getEntitiesOfClass(XenoEntity.class, box).get(0);
-            // any living thing outside the hive's own faction is fair game: villagers, golems, players, other mods' mobs, bosses and rival queens
-            var prey = sl.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(h.pos()).inflate(160), e -> e.isAlive() && h.pos().distSqr(e.blockPosition()) > 900
-                    && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !guard.friendly(e)
-                    && !(e instanceof net.minecraft.world.entity.player.Player pl && (pl.isCreative() || pl.isSpectator()))
-                    && !(e instanceof net.minecraft.world.entity.animal.Animal && e.getMaxHealth() < 40));   // livestock is not worth a raid unless it is huge
-            if (prey.isEmpty()) return 0;
-            // priority: bosses and rival queens first (highest max health within range), otherwise the nearest settlement/creature
-            var tgt = prey.stream().filter(e -> e.getMaxHealth() >= 150 || (e instanceof XenoEntity q && q.caste.attacks.contains(com.xenomorph.entity.Attack.LAY))).max(java.util.Comparator.comparingDouble(net.minecraft.world.entity.LivingEntity::getMaxHealth))
-                    .orElseGet(() -> prey.stream().min(java.util.Comparator.comparingDouble(e -> h.pos().distSqr(e.blockPosition()))).get());
-            boolean tough = tgt.getMaxHealth() >= 100;
-            Caste[] pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_DRONE, Caste.RED_WARRIOR} : h.kind().startsWith("pathogen") ? new Caste[]{Caste.PATHOGEN_DRONE, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_STALKER, Caste.PATHOGEN_HUSK, Caste.PATHOGEN_POPPER} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_DRONE, Caste.K_WARRIOR, Caste.K_RUNNER} : new Caste[]{Caste.DRONE, Caste.WARRIOR, Caste.RUNNER};
-            if (tough) pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_WARRIOR} : strain(h.kind()) == 3 ? new Caste[]{Caste.PATHOGEN_DRONE, Caste.PATHOGEN_STALKER, Caste.PATHOGEN_BRUTE, Caste.HARBINGER} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_RAVAGER} : new Caste[]{Caste.WARRIOR, Caste.PRAETORIAN, Caste.BRUTE, Caste.CRUSHER, Caste.RAVAGER};
-            int n = 3 + r.nextInt(3) + (int) Math.min(5, tgt.getMaxHealth() / 60), made = 0;
-            for (int i = 0; i < n * 3 && made < n; i++) {
-                double an = r.nextDouble() * Math.PI * 2, rad = 26 + r.nextInt(8);
-                BlockPos f = floor(sl, (int) (tgt.getX() + Math.cos(an) * rad), tgt.getBlockY(), (int) (tgt.getZ() + Math.sin(an) * rad));
-                if (f == null) continue;
-                XenoEntity m = XenomorphMod.XENOS.get(pool[r.nextInt(pool.length)]).get().create(sl);
-                if (m == null) continue;
-                m.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0);
-                m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(f), MobSpawnType.EVENT, null, null);
-                sl.addFreshEntity(m); m.raid(tgt); made++;
+        if (!sl.isLoaded(h.pos()) || (!force && r.nextInt(3) != 0)) return 0;
+        var home = sl.getEntitiesOfClass(XenoEntity.class, new net.minecraft.world.phys.AABB(h.pos()).inflate(16)); if (home.size() < 3) return 0;
+        var prey = prey(sl, home.get(0), h.pos(), 30, 160); if (prey.isEmpty()) return 0;
+        // priority: bosses and rival queens first (highest max health within range), otherwise the nearest settlement/creature
+        var tgt = prey.stream().filter(Hive::big).max(java.util.Comparator.comparingDouble(LivingEntity::getMaxHealth)).orElse(prey.get(0));
+        boolean tough = tgt.getMaxHealth() >= 100;                                                  // clones, neomorphs and protomorphs send their own kind: a drone among them would be torn apart in the throne
+        Caste[] pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_DRONE, Caste.RED_WARRIOR} : h.kind().startsWith("pathogen") ? new Caste[]{Caste.PATHOGEN_DRONE, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_STALKER, Caste.PATHOGEN_HUSK, Caste.PATHOGEN_POPPER} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_DRONE, Caste.K_WARRIOR, Caste.K_RUNNER} : strain(h.kind()) == 0 && pool(h.kind()) != NORMAL ? pool(h.kind()) : new Caste[]{Caste.DRONE, Caste.WARRIOR, Caste.RUNNER};
+        if (tough) pool = h.kind().startsWith("red") ? new Caste[]{Caste.RED_WARRIOR} : strain(h.kind()) == 3 ? new Caste[]{Caste.PATHOGEN_DRONE, Caste.PATHOGEN_STALKER, Caste.PATHOGEN_BRUTE, Caste.HARBINGER} : strain(h.kind()) == 2 ? new Caste[]{Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_RAVAGER} : strain(h.kind()) == 0 && pool(h.kind()) != NORMAL ? pool(h.kind()) : new Caste[]{Caste.WARRIOR, Caste.PRAETORIAN, Caste.BRUTE, Caste.CRUSHER, Caste.RAVAGER};
+        int n = 3 + r.nextInt(3) + (int) Math.min(5, tgt.getMaxHealth() / 60), made = 0;
+        if (HiveData.get(sl).route(h.pos()) != null && sl.isPositionEntityTicking(h.pos())) {                                                     // they march out of their own maw; a small brood first hatches what it lacks, down in the throne
+            var party = ready(sl, h); if (tough) party.sort(java.util.Comparator.comparingDouble(x -> -x.getMaxHealth()));
+            for (int i = 0; i < 12 && party.size() < 4 && brood(sl, h, 26).size() < 14; i++) {
+                BlockPos f = floor(sl, h.pos().getX() + r.nextInt(9) - 4, h.pos().getY(), h.pos().getZ() + r.nextInt(9) - 4); if (f == null) continue;
+                XenoEntity m = spawn(sl, pool[r.nextInt(pool.length)], f.getX() + .5, f.getY(), f.getZ() + .5, r); if (m == null) continue;
+                m.home = h.pos(); if (m.hive.ready()) party.add(m);
             }
-            if (made > 0) for (var pl : sl.players()) if (pl.distanceToSqr(tgt) < 4096) pl.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.xenomorph.raid").withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
-            if (made > 0) for (var pl : sl.players()) if (pl.distanceToSqr(tgt) < 4096) sl.playSound(null, pl.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_NEARBY_CLOSER, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.7f);   // warning rumble: the raiders are ~30 blocks out
-            return made;
+            for (; made < Math.min(n, party.size() - 1); made++) party.get(made).hive.send(HiveGoal.Errand.RAID, tgt);                       // somebody stays with the queen
+        } else for (int i = 0; i < n * 3 && made < n; i++) {                                                                                  // the hive lies where nothing moves, or has no stair: they are met on the way
+            double an = r.nextDouble() * Math.PI * 2, rad = 26 + r.nextInt(8);
+            BlockPos f = floor(sl, (int) (tgt.getX() + Math.cos(an) * rad), tgt.getBlockY(), (int) (tgt.getZ() + Math.sin(an) * rad));
+            if (f == null) continue;
+            XenoEntity m = XenomorphMod.XENOS.get(pool[r.nextInt(pool.length)]).get().create(sl);
+            if (m == null) continue;
+            m.moveTo(f.getX() + .5, f.getY(), f.getZ() + .5, r.nextFloat() * 360, 0);
+            m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(f), MobSpawnType.EVENT, null, null);
+            sl.addFreshEntity(m); m.raid(tgt); made++;
         }
+        if (made > 0) for (var pl : sl.players()) if (pl.distanceToSqr(tgt) < 4096) {
+            pl.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.xenomorph.raid").withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+            sl.playSound(null, pl.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_NEARBY_CLOSER, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.7f);   // warning rumble
+        }
+        return made;
     }
 
     private static HiveDig dig(ServerLevel sl, HiveData.Entry h) { return new HiveDig(sl, h.pos(), Resin.strain(h.kind()), HiveDig.ground(sl), new Random(h.pos().asLong() + sl.getGameTime())); }
@@ -286,7 +325,7 @@ public final class Hive {
         if (q == Caste.CHIMERA_QUEEN) for (int i = 0; i < 3; i++) { BlockPos ef = floor(sl, x0 + r.nextInt(7) - 3, y0, z0 + r.nextInt(7) - 3); if (ef != null) spawn(sl, MUTANTS[r.nextInt(MUTANTS.length)], ef.getX() + .5, ef.getY(), ef.getZ() + .5, r); }   // her mutant escort
         HiveData.get(sl).add(core, q.id);
         var entry = new HiveData.Entry(core, q.id); HiveData.get(sl).markTunneled(core);
-        if (way >= 0) { dig.ramp(way, THRONE, out); HiveData.get(sl).life(core).cells = 1 << way; }
+        if (way >= 0) { dig.ramp(way, THRONE, out); var life = HiveData.get(sl).life(core); life.cells = 1 << way; way(life, new int[]{way, THRONE, out}, true); } else HiveData.get(sl).life(core).way = -1;
         dig.hang(core, THRONE - 1, red ? 30 : 22); node(sl, core, Resin.strain(q.id), 5, r);
         if (forceY == null) for (int i = 1; i < 3; i++) JOBS.add(new Job(sl, sl.getGameTime() + i * 10, () -> grow(sl, entry)));   // the third chamber is left for the hive to dig itself
         if (!proto && !neo && !red && !kser && !clone && r.nextInt(8) == 0) spawn(sl, Caste.KING, x0 + 2.5, y0 - 3, z0 - 2.5, r);
@@ -328,13 +367,13 @@ public final class Hive {
         return null;
     }
 
-    private static void spawn(ServerLevel sl, Caste c, double x, double y, double z, Random r) {
+    private static XenoEntity spawn(ServerLevel sl, Caste c, double x, double y, double z, Random r) {
         XenoEntity m = XenomorphMod.XENOS.get(c).get().create(sl);
-        if (m == null) return;
+        if (m == null) return null;
         BlockPos f = floor(sl, (int) Math.floor(x), (int) y + 3, (int) Math.floor(z));
         m.moveTo(x, f != null ? f.getY() : y, z, r.nextFloat() * 360, 0);
         m.setPersistenceRequired();
         m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.STRUCTURE, null, null);
-        sl.addFreshEntity(m);
+        sl.addFreshEntity(m); return m;
     }
 }

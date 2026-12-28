@@ -30,9 +30,11 @@ public class XenoTacticsTests {
     private static final java.util.Map<Integer, String> DBG = new java.util.HashMap<>();
     private static void fill(GameTestHelper h, int x0, int y0, int z0, int x1, int y1, int z1, Block b) { for (BlockPos q : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) h.setBlock(q.immutable(), b); }
     private static void arena(GameTestHelper h) {
+        XenoGameTests.ground(h);
         var old = new java.util.ArrayList<net.minecraft.world.entity.Entity>(); h.getLevel().getAllEntities().forEach(old::add);                                  // survivors of earlier tests would join in
         for (var e : old) if (e instanceof Mob || e instanceof net.minecraft.world.entity.projectile.Projectile) e.discard();
-        fill(h, -6, 2, -4, 24, 12, 13, Blocks.AIR); fill(h, -6, 0, -4, 24, 1, 13, Blocks.STONE); }
+        fill(h, -7, 25, -5, 25, 25, 14, Blocks.STONE); fill(h, -6, 2, -4, 24, 24, 13, Blocks.AIR);                              // the lid holds back gravel and lava above
+        fill(h, -6, 0, -4, 24, 1, 13, Blocks.STONE); }
     /** Blows may fling the prey, but it is back on its mark as soon as nothing holds it. */
     private static void anchor(GameTestHelper h, XenoEntity x, LivingEntity p) { var at = p.position(); h.onEachTick(() -> { if (x.holding() == null && p.distanceToSqr(at) > 0.5) { p.setPos(at); p.setDeltaMovement(0, 0, 0); } }); }
     /** A victim that stands where it is put and takes a thousand points of damage. */
@@ -60,7 +62,7 @@ public class XenoTacticsTests {
         h.succeedWhen(() -> need(seen.contains(Move.LEAP) && d.getX() > h.absolutePos(new BlockPos(10, 0, 0)).getX() && d.getY() >= h.absolutePos(new BlockPos(0, 9, 0)).getY() - 0.1, "still at " + h.relativePos(d.blockPosition()) + " " + seen));
     }
 
-    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 500, batch = "t_swim")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 1500, batch = "t_swim")
     public static void swimsAndDragsUnder(GameTestHelper h) {
         arena(h); fill(h, 0, 2, 0, 12, 7, 8, Blocks.GLASS); fill(h, 1, 2, 1, 11, 6, 7, Blocks.WATER); fill(h, 1, 7, 1, 11, 7, 7, Blocks.AIR);
         Mob v = prey(h, EntityType.VILLAGER, 9, 6, 4, 1000); XenoEntity d = xeno(h, Caste.DRONE, 2, 6, 4, true); var seen = watch(h, d, v); boolean[] drag = {false}; double y0 = h.absolutePos(new BlockPos(0, 6, 0)).getY();
@@ -90,7 +92,7 @@ public class XenoTacticsTests {
         h.succeedWhen(() -> need(circling.size() >= 3 && arc[0] > 12 && v.getHealth() < 1000, "circling=" + circling.size() + " travelled=" + arc[0] + " hp=" + v.getHealth()));
     }
 
-    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 300, batch = "t_guard")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 1200, batch = "t_guard")
     public static void crestGuardsTheFront(GameTestHelper h) {
         arena(h); Mob v = prey(h, EntityType.VILLAGER, 12, 2, 4, 1000); v.setYRot(90); v.setYHeadRot(90); XenoEntity p = xeno(h, Caste.PRAETORIAN, 2, 2, 4, true); var seen = watch(h, p, v); float[] took = new float[2]; var p0 = p.position(); var v0 = v.position();
         h.onEachTick(() -> {

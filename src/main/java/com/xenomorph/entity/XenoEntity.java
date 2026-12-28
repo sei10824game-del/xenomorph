@@ -75,7 +75,9 @@ public class XenoEntity extends Monster {
         if (caste == Caste.WORKER) goalSelector.addGoal(4, new WorkerResinGoal(this));   // here, not registerGoals(): caste is still unset while the super constructor runs
         if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation gn) gn.setCanOpenDoors(true);
         if (!caste.aquatic()) goalSelector.addGoal(2, caste.weight() >= 1.4f ? new net.minecraft.world.entity.ai.goal.BreakDoorGoal(this, 40, d -> true) : new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, false));   // heavy castes smash wooden doors, the rest open them
+        if (!caste.aquatic()) goalSelector.addGoal(3, hive);
         if (caste.stance == 2) entityData.set(BIPED, true);
+        refreshDimensions();                                     // the super constructor measured it standing: what goes on all fours is lower than that from the start
         if (caste.hp >= 250) boss = new net.minecraft.server.level.ServerBossEvent(getDisplayName(), caste == Caste.TRUE_KING ? net.minecraft.world.BossEvent.BossBarColor.PURPLE : caste.red() ? net.minecraft.world.BossEvent.BossBarColor.RED : net.minecraft.world.BossEvent.BossBarColor.WHITE, net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
         if (caste == Caste.KING)                 // artificial queen-killer: every queen is prey number one
             targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 5, false, false, e -> e instanceof XenoEntity x && x != this && x.caste.attacks.contains(Attack.LAY)));
@@ -148,13 +150,23 @@ public class XenoEntity extends Monster {
     @Override public int getExperienceReward() { return cloneTicks > 0 ? 0 : super.getExperienceReward(); }
     public void makeClone(int ticks) { cloneTicks = ticks; var mh = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH); if (mh != null) { mh.setBaseValue(24); setHealth(24); } setPersistenceRequired(); }
     /** Hive raid: hunt this target from far away, remembering where it is for two minutes. */
-    public void raid(LivingEntity t) { setTarget(t); lastSeen = t.position(); memT = 2400; }
+    public void raid(LivingEntity t) { raid(t, 2400); }
+    void raid(LivingEntity t, int ticks) { setTarget(t); lastSeen = t.position(); memT = ticks; }
     private net.minecraft.world.phys.Vec3 lastSeen;
+    boolean remembers() { return memT > 0; }
+    private LivingEntity hopeless; private long hopelessTill;
+    /** Prey nobody gets at (behind rock, in a tree, on the far side of a canyon) is forgotten for a minute, unless it strikes. */
+    void giveUp(LivingEntity t) { hopeless = t; hopelessTill = level().getGameTime() + 1200; setTarget(null); memT = 0; getNavigation().stop(); }
+    @Override public int getMaxFallDistance() { return hive != null && hive.errand() != HiveGoal.Errand.NONE ? 8 : super.getMaxFallDistance(); }      // falls do not hurt them
+    /** Core of the hive this one belongs to, or null. */
+    public BlockPos home;
+    public final HiveGoal hive = new HiveGoal(this);
     private void stopMusic() { musicT = 0; if (boss != null) for (var pl : boss.getPlayers()) pl.connection.send(new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(XenomorphMod.BOSS_THEME.getId(), net.minecraft.sounds.SoundSource.MUSIC)); }
     private net.minecraft.server.level.ServerBossEvent boss;   // only for the giants (hp >= 250)
     private boolean landed;
     @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level l) {
         return new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, l) {
+            @Override public void tick() { if (!isDone() || !hive.steers()) super.tick(); }       // a climber keeps pressing toward the end of its last path even after stop(): good against walls, fatal on the stair
             @Override protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int n) { nodeEvaluator = new XenoTactics.Evaluator(); nodeEvaluator.setCanPassDoors(true); return new net.minecraft.world.level.pathfinder.PathFinder(nodeEvaluator, n); }
         };
     }
@@ -189,7 +201,7 @@ public class XenoEntity extends Monster {
         setPos(getX(), ny, getZ()); setNoGravity(true); setDeltaMovement(Vec3.ZERO); entityData.set(HANG, true); getNavigation().stop();
         return true;
     }
-    private void unhang() { entityData.set(HANG, false); setNoGravity(false); }
+    void unhang() { entityData.set(HANG, false); setNoGravity(false); }
 
     /** Hanging: watch for prey, creep along the ceiling toward it, then drop. */
     private void tickHang() {
@@ -253,9 +265,10 @@ public class XenoEntity extends Monster {
                 e -> !friendly(e) && (faction(e) != 0 || (XenoConfig.FIGHT_OTHER_MONSTERS.get() && e instanceof net.minecraft.world.entity.monster.Enemy))));
     }
 
+    public static int faction(Caste c) { return c.red() ? 7 : c == Caste.KING ? 8 : c == Caste.CLONE_XENOMORPH || c.cloneStrain() ? 9 : c == Caste.WHITE_HYBRID || c == Caste.WHITE_KING ? 10 : c == Caste.NEWBORN ? 12 : c.kSeries() ? 11 : c == Caste.PROTOMORPH ? 4 : c == Caste.DEACON ? 5 : c == Caste.NEOMORPH || c == Caste.BLOODBURSTER ? 6 : c.id.startsWith("pathogen") || c == Caste.HARBINGER || c == Caste.THRASHER || c == Caste.GOREBURSTER ? 2 : 1; }      // 2: black-goo lineage
     /** 0 = not a xeno, 1 = classic hive, 2 = pathogen, 7 = red strain, 8 = rogue king, 9 = clone, 12 = Newborn (killed the Cloned Queen), 10 = white hybrid, 11 = K-series, 4 = protomorph, 5 = deacon, 6 = neomorph/newborn. Different non-zero factions fight each other. */
     public static int faction(Entity e) {
-        if (e instanceof XenoEntity x) return x.caste.red() ? 7 : x.caste == Caste.KING ? 8 : x.caste == Caste.CLONE_XENOMORPH || x.caste.cloneStrain() ? 9 : x.caste == Caste.WHITE_HYBRID || x.caste == Caste.WHITE_KING ? 10 : x.caste == Caste.NEWBORN ? 12 : x.caste.kSeries() ? 11 : x.caste == Caste.PROTOMORPH ? 4 : x.caste == Caste.DEACON ? 5 : x.caste == Caste.NEOMORPH || x.caste == Caste.BLOODBURSTER ? 6 : x.caste.id.startsWith("pathogen") || x.caste == Caste.HARBINGER || x.caste == Caste.THRASHER || x.caste == Caste.GOREBURSTER ? 2 : 1;   // black-goo lineage vs classic hive
+        if (e instanceof XenoEntity x) return faction(x.caste);
         if (e instanceof HunterEntity) return 3;
         if (e instanceof FacehuggerEntity f && (f.variant() == 1 || f.variant() == 2)) return 7;
         if (e instanceof FacehuggerEntity f && f.variant() == 6 || e instanceof ChestbursterEntity k && k.form.kSeries()) return 11;
@@ -265,7 +278,7 @@ public class XenoEntity extends Monster {
     /** Same hive, or a host carrying an embryo (the hive needs it alive until the chestburster emerges). */
     /** Tamed minions (Minion Egg): fight for their owner, only against hostile monsters. */
     public java.util.UUID owner;
-    @Override public boolean canAttack(LivingEntity t) { return super.canAttack(t) && tr.notices(t) && (owner == null || (t instanceof net.minecraft.world.entity.monster.Enemy && !isXeno(t))); }
+    @Override public boolean canAttack(LivingEntity t) { return super.canAttack(t) && (t != hopeless || level().getGameTime() > hopelessTill) && !friendly(t) && tr.notices(t) && (owner == null || (t instanceof net.minecraft.world.entity.monster.Enemy && !isXeno(t))); }
     public boolean friendly(Entity e) { return (owner != null && e.getUUID().equals(owner)) || faction(e) == faction(this) || (e instanceof LivingEntity l && (l.hasEffect((caste.red() ? XenomorphMod.RED_EMBRYO : XenomorphMod.EMBRYO).get()) || (!caste.red() && l.hasEffect(XenomorphMod.PRAETO_EMBRYO.get())))); }
 
     public static boolean isXeno(Entity e) {
@@ -374,7 +387,7 @@ public class XenoEntity extends Monster {
         }
         if (getTarget() != null && friendly(getTarget())) setTarget(null);
         {
-            if (getTarget() != null) climbGrace = 40; else if (climbGrace > 0) climbGrace--;     // brief target loss mid-wall must not drop us
+            if (getTarget() != null || hive.scales()) climbGrace = 40; else if (climbGrace > 0) climbGrace--;     // brief target loss mid-wall must not drop us
             var way = getNavigation().getPath(); boolean road = way != null && way.canReach() && !way.isDone();                           // brushing a wall on the way through a door is no reason to climb it
             if (climbOff > 0) climbOff--; climbStall = isClimbing() && getDeltaMovement().y > 0 && getY() - yo < 0.01 ? climbStall + 1 : 0;
             if (climbStall > 15) climbOff = 60;                                                                                          // bumped against a ceiling: let go for three seconds instead of clinging there for good
@@ -382,7 +395,7 @@ public class XenoEntity extends Monster {
             if (cl != isClimbing()) entityData.set(CLIMB, cl);
         }
         if (isHanging() && attack() == Attack.NONE) tickHang();
-        else if (!isHanging() && canHang() && getTarget() == null && attack() == Attack.NONE && --hangTimer <= 0) {
+        else if (!isHanging() && canHang() && getTarget() == null && attack() == Attack.NONE && hive.errand() == HiveGoal.Errand.NONE && --hangTimer <= 0) {
             hangTimer = 120 + random.nextInt(240);
             if (random.nextInt(3) == 0 && level().getMaxLocalRawBrightness(blockPosition()) < 8) tryHang();
         }
@@ -419,7 +432,7 @@ public class XenoEntity extends Monster {
             if (distanceToSqr(lastSeen) < 6.25) memT = 0;
             else if (tickCount % 10 == 0 && !getNavigation().moveTo(lastSeen.x, lastSeen.y, lastSeen.z, 1.2)) getMoveControl().setWantedPosition(lastSeen.x, lastSeen.y, lastSeen.z, 1.2);
         }
-        if (getTarget() == null && !isHanging() && attack() == Attack.NONE && tickCount % 80 == 17 && getNavigation().isDone() && level().getMaxLocalRawBrightness(blockPosition()) >= 12) {   // idle xenos drift out of bright light into shadow
+        if (getTarget() == null && !isHanging() && attack() == Attack.NONE && hive.errand() == HiveGoal.Errand.NONE && tickCount % 80 == 17 && getNavigation().isDone() && level().getMaxLocalRawBrightness(blockPosition()) >= 12) {   // idle xenos drift out of bright light into shadow
             BlockPos best = null; int bb = 99;
             for (int i = 0; i < 10; i++) {
                 BlockPos c = blockPosition().offset(random.nextInt(17) - 8, random.nextInt(5) - 2, random.nextInt(17) - 8);
@@ -453,8 +466,8 @@ public class XenoEntity extends Monster {
 
     private void updateStance() {
         if (isHanging() || move() == XenoTactics.Move.AMBUSH) return;
-        if (tac.flat()) { if (isBiped()) { entityData.set(BIPED, false); stanceTimer = 10; } return; }
-        if (caste.stance != 1) { if (isBiped() != (caste.stance == 2)) entityData.set(BIPED, caste.stance == 2); return; }
+        if (tac.flat() || hive.low()) { if (isBiped()) { entityData.set(BIPED, false); stanceTimer = 10; } return; }
+        if (caste.stance != 1) { if (isBiped() != (caste.stance == 2) && (caste.stance != 2 || tac.room(true))) entityData.set(BIPED, caste.stance == 2); return; }
         if (stanceTimer > 0) { stanceTimer--; return; }
         LivingEntity t = getTarget();
         boolean wantBiped;
@@ -941,6 +954,7 @@ public class XenoEntity extends Monster {
     // ---------- acid blood ----------
     private float blow;
     @Override public boolean hurt(DamageSource src, float amount) {
+        if (src.getEntity() == hopeless) hopeless = null;
         if (!level().isClientSide && !isInvulnerableTo(src) && isAlive()) { amount = tac.absorb(src, amount); if (amount >= 0 && invulnerableTime <= 10) amount = tr.absorb(src, amount); if (amount < 0) return false; blow = amount; }
         if (caste == Caste.SHULKER_XENO && shellTicks > 0) { amount *= 0.1f; playSound(SoundEvents.SHULKER_HURT_CLOSED, 1f, 1f); }               // shell shut: almost nothing gets through
         if (caste == Caste.BLAZE_XENO && shieldHp > 0 && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {   // orbiting blaze shields soak damage first, one layer at a time
@@ -1051,8 +1065,8 @@ public class XenoEntity extends Monster {
         return e != MobEffects.POISON && e != MobEffects.WITHER && e != MobEffects.CONFUSION && e != MobEffects.HUNGER && !(e == MobEffects.MOVEMENT_SLOWDOWN && tr != null && tr.has(Traits.T.UNSTOPPABLE)) && super.canBeAffected(i);
     }
     @Override public void knockback(double k, double dx, double dz) { if (!tr.has(Traits.T.UNSTOPPABLE)) super.knockback(k, dx, dz); }
-    @Override public boolean killedEntity(ServerLevel sl, LivingEntity e) { boolean r = super.killedEntity(sl, e); tr.kill(e); return r; }
+    @Override public boolean killedEntity(ServerLevel sl, LivingEntity e) { boolean r = super.killedEntity(sl, e); tr.kill(e); hive.killed(e); return r; }
 
-    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); tag.putIntArray("Wounds", tac.hits); tr.save(tag); if (move() == XenoTactics.Move.MAIMED) tag.putBoolean("Maimed", true); if (owner != null) tag.putUUID("Owner", owner); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); tr.load(tag); if (tag.getIntArray("Wounds").length == 4) tac.hits = tag.getIntArray("Wounds"); if (caste.flyer()) setNoGravity(false); if (tag.getBoolean("Maimed")) tac.maimed(); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Biped", isBiped()); tag.putBoolean("Hang", isHanging()); tag.putInt("Vet", veteran()); tag.putInt("Kills", kills); tag.putIntArray("Wounds", tac.hits); tr.save(tag); if (move() == XenoTactics.Move.MAIMED) tag.putBoolean("Maimed", true); if (home != null) tag.putLong("Home", home.asLong()); if (owner != null) tag.putUUID("Owner", owner); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); entityData.set(VET, tag.getInt("Vet")); kills = tag.getInt("Kills"); home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null; tr.load(tag); if (tag.getIntArray("Wounds").length == 4) tac.hits = tag.getIntArray("Wounds"); if (caste.flyer()) setNoGravity(false); if (tag.getBoolean("Maimed")) tac.maimed(); if (tag.contains("Biped") && caste.stance == 1) entityData.set(BIPED, tag.getBoolean("Biped")); if (tag.hasUUID("Owner")) { owner = tag.getUUID("Owner"); setPersistenceRequired(); } if (tag.getBoolean("Hang")) { entityData.set(HANG, true); entityData.set(BIPED, false); setNoGravity(true); } }
 }

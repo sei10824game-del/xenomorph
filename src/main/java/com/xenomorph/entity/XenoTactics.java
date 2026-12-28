@@ -316,7 +316,7 @@ public final class XenoTactics {
     private boolean resinBeside() { for (Direction d : Direction.Plane.HORIZONTAL) for (int i = 0; i < 2; i++) if (com.xenomorph.Resin.is(x.level().getBlockState(x.blockPosition().relative(d).above(i)))) return true; return false; }
     /** An idle lurker beside hive resin folds itself into the wall. */
     private void settle() {
-        if (ambushCool > 0 || x.caste.style() != Caste.Style.LURKER || x.owner != null || !x.onGround() || !x.getNavigation().isDone()) return;
+        if (ambushCool > 0 || x.caste.style() != Caste.Style.LURKER || x.owner != null || !x.onGround() || !x.getNavigation().isDone() || x.hive.errand() != HiveGoal.Errand.NONE) return;
         ambushCool = 60; if (rnd.nextInt(3) == 0 && resinBeside()) hide();
     }
     public void hide() {
