@@ -51,7 +51,7 @@ import java.util.Set;
 public final class Traits {
     public enum T {
         // hunting
-        BACKSTAB, CAMO, DARK_VEIL, PHASE, BLUR, SILENT, BLOOD_SCENT, ECHO, BLIND, GAZE, TELEPATHY, SONAR, SONIC, DEAFEN, FEAR, CHEST_BEAT,
+        BACKSTAB, CAMO, SHIMMER, DARK_VEIL, PHASE, BLUR, SILENT, BLOOD_SCENT, ECHO, BLIND, GAZE, TELEPATHY, SONAR, SONIC, DEAFEN, FEAR, CHEST_BEAT,
         // striking
         MOMENTUM, SHRED, WOUNDED_FURY, NEUROTOXIN, VENOM, STING, PARALYZE, STUN, SHIELD_BREAKER, BLEED, MAUL, CONSTRICT, DISARM, BLOOD_FRENZY, HARVEST, BIG_GAME, FAST_IMPLANT, GORE, GOO, WITHER_TOUCH, DESICCATE, FROSTBITE, DRAIN, LIFESTEAL, MARK, SHIFT, BEHEAD, HIVE_WAR,
         // moving
@@ -79,6 +79,7 @@ public final class Traits {
         put(Caste.MATRIARCH, T.ADAPT, T.ROYAL_JELLY);                put(Caste.EMPRESS, T.HIVE_MIGHT);                           put(Caste.QUEEN_MOTHER, T.TELEPATHY);
         put(Caste.KING, T.ALOOF, T.WRECKER);                         put(Caste.CHARGER, T.CHAIN_CHARGE, T.MOMENTUM);             put(Caste.BRUTE, T.UNSTOPPABLE, T.WRECKER);
         put(Caste.PATHOGEN_RUNNER, T.GOO, T.SHRED);                  put(Caste.PATHOGEN_BLIGHT, T.GOO, T.BLIGHT_TRAIL);          put(Caste.PATHOGEN_BRUTE, T.STUN);
+        put(Caste.PATHOGEN_DRONE, T.GOO, T.HIVE_WAR);                put(Caste.PATHOGEN_STALKER, T.SHIMMER, T.MAUL);             put(Caste.PATHOGEN_POPPER, T.LITTER, T.FUSE, T.CHAIN_BURST); put(Caste.PATHOGEN_HUSK, T.GOO, T.PACK_BOND);
         put(Caste.PATHOGEN_QUEEN, T.GUNPROOF, T.THORNS);             put(Caste.BURSTER, T.CHAIN_BURST, T.ACID_GROWTH);           put(Caste.PROWLER, T.MAUL);
         put(Caste.BULL_ALIEN, T.MOMENTUM, T.STING, T.FIRE_WEAK);     put(Caste.ARACHNID, T.SPRING, T.BACKSTAB);                  put(Caste.BERSERKER, T.UNSTOPPABLE, T.WOUNDED_FURY);
         put(Caste.RED_DRONE, T.BLOODLUST);                           put(Caste.RED_WARRIOR, T.VENGEANCE);                        put(Caste.RED_QUEEN_MOTHER, T.MARTYR, T.PHEROMONE);
@@ -200,6 +201,10 @@ public final class Traits {
     }
     private void hunting(LivingEntity p, double d, boolean idle, double v) {
         if (has(T.CAMO) && still > 40 && quiet > 60 && every(5)) { if (!x.isInvisible()) { say(SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.4f, 0.7f); fx(ParticleTypes.SMOKE, 6, 0.4); } self(MobEffects.INVISIBILITY, 25, 0); }
+        if (has(T.SHIMMER) && quiet > 50 && (idle || x.isInvisible()) && every(5)) {                                // guanine crystals in the hide: unseen even on the move, but for a glint
+            if (!x.isInvisible()) { say(SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.4f, 1.4f); fx(ParticleTypes.END_ROD, 4, 0.4); } else if (every(20)) { fx(ParticleTypes.WAX_OFF, 1, 0.4); if (d < 8) say(SoundEvents.WOLF_GROWL, 0.5f, 0.5f); }
+            self(MobEffects.INVISIBILITY, 25, 0);
+        }
         if (has(T.DARK_VEIL) && idle && quiet > 40 && every(5) && x.level().getMaxLocalRawBrightness(x.blockPosition()) <= 6) self(MobEffects.INVISIBILITY, 25, 0);
         if (has(T.BLOOD_SCENT) && p == null && every(40)) {                                                        // follows the wounded, walls or not
             LivingEntity w = null; double b = 1e9; for (LivingEntity e : foes(40)) if (wounded(e, 0.7f) && x.distanceToSqr(e) < b) { b = x.distanceToSqr(e); w = e; }
@@ -376,9 +381,9 @@ public final class Traits {
     float edge(LivingEntity t) {
         float m = t.getPersistentData().getLong("XenoMark") > x.level().getGameTime() ? 1.25f : 1;            // marked by a White Hybrid: every xeno strikes true
         if (!XenoConfig.SIGNATURES.get()) return m;
-        if (x.isInvisible() && (has(T.CAMO) || has(T.DARK_VEIL))) { m *= 1.6f; cut(t); }
+        if (x.isInvisible() && (has(T.CAMO) || has(T.SHIMMER) || has(T.DARK_VEIL))) { m *= 1.6f; cut(t); }
         else if (has(T.BACKSTAB) && t.getLastHurtByMob() != x && flat(t.getLookAngle()).dot(flat(x.position().subtract(t.position()))) < 0.25) { m *= 1.7f; cut(t); }   // never saw it coming
-        x.removeEffect(MobEffects.INVISIBILITY);
+        x.removeEffect(MobEffects.INVISIBILITY); if (has(T.SHIMMER)) quiet = 0;
         if (has(T.PACK_BOND)) m *= 1 + 0.08f * Math.min(5, x.level().getEntitiesOfClass(XenoEntity.class, x.getBoundingBox().inflate(10), o -> o != x && o.isAlive() && o.caste == x.caste).size());
         if (has(T.MOMENTUM)) m *= 1 + (float) Math.min(0.8, run * 2);
         if (has(T.WOUNDED_FURY)) m *= 1 + 0.6f * (1 - x.getHealth() / x.getMaxHealth());
@@ -452,7 +457,14 @@ public final class Traits {
         }
         if (has(T.ASSIMILATE) && t instanceof XenoEntity o && !o.caste.kSeries() && x.level().getEntitiesOfClass(XenoEntity.class, x.getBoundingBox().inflate(32), k -> k.caste.kSeries()).size() < 10) { spawn(Caste.K_DRONE, t.position()); on(t, ParticleTypes.ITEM_SLIME, 30); say(SoundEvents.SLIME_SQUISH, 2f, 0.4f); }
         if (has(T.OVOMORPH) && !XenoEntity.isXeno(t) && t.getBbWidth() < 1.2f && x.level().getEntitiesOfClass(XenoEggEntity.class, x.getBoundingBox().inflate(16)).size() < 5) { XenoEggEntity e = XenomorphMod.EGG.get().create(sl()); if (e != null) { e.moveTo(t.getX(), t.getY(), t.getZ(), 0, 0); sl().addFreshEntity(e); on(t, new BlockParticleOption(ParticleTypes.BLOCK, XenomorphMod.RESIN.get().defaultBlockState()), 30); say(SoundEvents.SLIME_SQUISH, 1.5f, 0.5f); } }
-        if (has(T.GOO) && !XenoEntity.isXeno(t) && t.getBbWidth() < 1.5f && rnd.nextInt(3) == 0 && x.level().getEntitiesOfClass(XenoEntity.class, x.getBoundingBox().inflate(32), k -> k.caste == Caste.PATHOGEN_RUNNER).size() < 6) { spawn(Caste.PATHOGEN_RUNNER, t.position()); on(t, ParticleTypes.SQUID_INK, 30); say(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f); }
+        if (has(T.GOO) && XenoEntity.faction(t) != 2 && t.getBbWidth() < 2 && (rnd.nextInt(3) == 0 || has(T.HIVE_WAR) && XenoEntity.isXeno(t)) && x.level().getEntitiesOfClass(XenoEntity.class, x.getBoundingBox().inflate(32), k -> k.caste != x.caste && XenoEntity.faction(k) == 2 || k.caste == goo(t)).size() < 8) { spawn(goo(t), t.position()); on(t, ParticleTypes.SQUID_INK, 30); say(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f); }
+    }
+
+    /** What the black goo makes of a body. */
+    static Caste goo(LivingEntity t) {
+        if (t instanceof XenoEntity o) return o.caste.weight() >= 1.3f ? Caste.PATHOGEN_BRUTE : o.caste.stance == 0 ? Caste.PATHOGEN_RUNNER : Caste.PATHOGEN_DRONE;
+        if (t instanceof Player || t instanceof AbstractVillager || t instanceof net.minecraft.world.entity.monster.AbstractIllager || t instanceof net.minecraft.world.entity.monster.Witch || t instanceof net.minecraft.world.entity.monster.Zombie || t instanceof HunterEntity) return Caste.PATHOGEN_HUSK;
+        return t.getBbWidth() < 0.65f ? t instanceof Enemy ? Caste.PATHOGEN_RUNNER : Caste.PATHOGEN_POPPER : t instanceof net.minecraft.world.entity.animal.Animal ? Caste.PATHOGEN_STALKER : Caste.PATHOGEN_RUNNER;
     }
 
     // ------------------------------------------------------------------ taking blows
@@ -503,8 +515,9 @@ public final class Traits {
     void wounded(DamageSource src, float amount) {
         if (!(x.level() instanceof ServerLevel) || x.cloneTicks > 0 || !XenoConfig.SIGNATURES.get()) return;
         quiet = 0; still = 0; LivingEntity by = src.getEntity() instanceof LivingEntity l && l != x && !x.friendly(l) ? l : null; boolean near = melee(src) && by != null && x.distanceTo(by) < 5 + x.caste.scale; float left = x.getHealth() / x.getMaxHealth();
-        if (has(T.CAMO) || has(T.DARK_VEIL)) x.removeEffect(MobEffects.INVISIBILITY);
+        if (has(T.CAMO) || has(T.SHIMMER) || has(T.DARK_VEIL)) x.removeEffect(MobEffects.INVISIBILITY);
         if (!x.isAlive()) return;
+        if (left < 0.4f && by != null && use(T.SHIMMER, 500)) { quiet = 50; self(MobEffects.INVISIBILITY, 120, 0); self(MobEffects.REGENERATION, 120, 2); say(SoundEvents.ILLUSIONER_MIRROR_MOVE, 1f, 1.4f); fx(ParticleTypes.END_ROD, 14, 0.6); x.startAttack(Attack.NONE); x.tac.flee(by, 120); for (XenoEntity o : kin(24)) if (o.getTarget() == null && o.canAttack(by)) o.raid(by); }          // losing: cloaks, slips away to heal and comes back with the pack
         if (near) {
             if (has(T.THORNS)) { by.hurt(x.damageSources().thorns(x), 2 + amount * 0.25f); on(by, ParticleTypes.CRIT, 8); }
             if (has(T.CRYO_BLOOD)) { if (by.canFreeze()) by.setTicksFrozen(360); eff(by, MobEffects.MOVEMENT_SLOWDOWN, 80, 2); on(by, ParticleTypes.SNOWFLAKE, 16); say(SoundEvents.GLASS_BREAK, 0.8f, 1.6f); }
@@ -522,7 +535,7 @@ public final class Traits {
     }
     /** Strength of its blood: multiplier for every acid splash. */
     float blood() { return has(T.POTENT_BLOOD) ? 2 : has(T.MILD_BLOOD) ? 0.35f : 1; }
-    float blast() { return has(T.BIG_BLAST) ? 1.5f : 1; }
+    float blast() { return has(T.BIG_BLAST) ? 1.5f : x.caste == Caste.PATHOGEN_POPPER ? 0.5f : 1; }
 
     // ------------------------------------------------------------------ dying
     /** Called as the killing blow lands. True: it gets up again. */

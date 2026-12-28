@@ -495,5 +495,17 @@
  "message.xenomorph.new_queen": "Something in the hive has moulted into a new queen...",
  "message.xenomorph.silent": "The hive falls silent",
  "advancement.xenomorph.hive_silenced.title": "Nuke It From Orbit",
- "advancement.xenomorph.hive_silenced.desc": "Wipe out a hive to the last xenomorph"
+ "advancement.xenomorph.hive_silenced.desc": "Wipe out a hive to the last xenomorph",
+ "entity.xenomorph.pathogen_drone": "Pathogen Drone",
+ "item.xenomorph.pathogen_drone_spawn_egg": "Pathogen Drone Spawn Egg",
+ "trait.xenomorph.pathogen_drone": "Mutagen: a xenomorph of another strain that it kills always rises again as pathogen, and it strikes them 1.6x. Its wounds wither, and one other victim in three turns too.",
+ "entity.xenomorph.pathogen_stalker": "Pathogen Stalker",
+ "item.xenomorph.pathogen_stalker_spawn_egg": "Pathogen Stalker Spawn Egg",
+ "trait.xenomorph.pathogen_stalker": "Crystal hide: unseen even on the move but for a glint, and its first strike lands 1.6x. When losing it cloaks, slips away to heal and returns with the pack. Pins and mauls its prey.",
+ "entity.xenomorph.pathogen_popper": "Pathogen Popper",
+ "item.xenomorph.pathogen_popper_spawn_egg": "Pathogen Popper Spawn Egg",
+ "trait.xenomorph.pathogen_popper": "Swarm: hatches in threes. Wounded, it lights up, rushes you and bursts into acid, setting off its siblings.",
+ "entity.xenomorph.pathogen_husk": "Pathogen Husk",
+ "item.xenomorph.pathogen_husk_spawn_egg": "Pathogen Husk Spawn Egg",
+ "trait.xenomorph.pathogen_husk": "Infected human: frail alone, but every husk beside it adds 8% to its blows (up to 40%). People it kills may rise as more of them."
 }

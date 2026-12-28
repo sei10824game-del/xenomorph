@@ -49,9 +49,10 @@ public class XenoGameTests {
         for (int dx = -8; dx <= 8; dx++) for (int dy = -8; dy <= 8; dy++) for (int dz = -8; dz <= 8; dz++) sl.setBlock(new BlockPos(cx + dx, cy + dy, cz + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         Hive.build(sl, o.getX() >> 4, o.getZ() >> 4, o.getY() + 8);
         if (HiveData.get(sl).hives.isEmpty()) throw new AssertionError("built hive was not recorded");
+        var all = HiveData.get(sl).hives; boolean sick = Hive.strain(all.get(all.size() - 1).kind()) == 3;                 // the pathogen lays no eggs
         long xenos = sl.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(XenoEntity.class), x -> true).size();
         long eggs = sl.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(XenoEggEntity.class), x -> true).size();
-        h.runAfterDelay(2, () -> { if (xenos < 3 || eggs < 3) throw new AssertionError("hive empty x=" + xenos + " e=" + eggs); h.succeed(); });
+        h.runAfterDelay(2, () -> { if (xenos < 3 || (sick ? eggs > 0 : eggs < 3)) throw new AssertionError("hive empty x=" + xenos + " e=" + eggs); h.succeed(); });
     }
 
     @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 200, batch = "b_factions")

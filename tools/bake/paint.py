@@ -18,7 +18,7 @@ def mat(m, *ids):
 mat('armor', *'crusher charger brute king queen_mother true_king k_warrior k_fatalis k_drone k_praetorian k_queen palatine warden titan_xeno armored_xeno rhino_xeno symbiotic_brute alpha_xeno winterbeast smasher tusked_xeno spiker scorpion_xeno bull_alien hulk_xeno shulker_xeno'.split())
 mat('flesh', *'neomorph newborn white_hybrid white_king pathogen_runner pathogen_blight pathogen_brute pathogen_queen harbinger bellyburster bloodburster goreburster infectoid protomorph larva giant_burster multiburster bodyburster queen_burster thrasher deacon worker boiler spitter burster exploder biomorph ultramorph dolphin_xeno beluga_xeno shark_xeno swimmer_xeno siren abomination'.split())
 mat('scale', *'crocodile_xeno snake_xeno saurian_xeno lionworm_xeno godzillamorph jungle_xeno hog_xeno mantis_xeno husk_xeno'.split())
-mat('armor', 'k_ravager')
+mat('armor', 'k_ravager'); mat('flesh', 'pathogen_drone', 'pathogen_stalker', 'pathogen_popper', 'pathogen_husk')
 mat('metal', 'terminator_xeno', 'xenoborg')
 mat('lava', 'blaze_xeno', 'scorched_xeno'); mat('ice', 'frost_xeno', 'frozen_xeno'); mat('void', 'void_xeno', 'phantom_xeno', 'chimera_queen')
 mat('bone', 'bone_xeno', 'necromorph_xeno'); mat('wither', 'wither_xeno'); mat('toxic', 'blast_xeno', 'irradiated_xeno')
@@ -109,6 +109,7 @@ def paint(cid, gdir):
     ridge += blade * (ss(.30, .5, np.abs(Nn[:, 0] * 0 + np.abs(((u * 2 + .5) % 1) - .5) * 2)) * .7 - .1); cut += blade * groove(sv / 2.2 + .5 * np.abs(((u * 2) % 1) - .5), .2) * .3
     fing = groove(v * 3, .16) * memb; ridge += fing * .8; cut += memb * ss(.03, .0, np.abs(fbm(P, .5, seed + 8, 3) - .5)) * .4
 
+    if cid == 'pathogen_popper': cut *= ~torso; ridge *= ~torso; V = np.where(torso, .5 + (V - .5) * .5, V)          # taut, smooth skin over the swollen body
     V += .5 * ridge - .62 * np.clip(cut, 0, 1.1) + .13 * up
     occ = (.30 + .70 * np.clip(ao * 1.25, 0, 1) ** 1.1) * (.55 + .45 * ss(.12, .75, near))
     V = np.clip(V, .02, 1.25)
@@ -175,6 +176,23 @@ def paint(cid, gdir):
         over((torso | leg | (K == CRANIUM)) & (K != SPIKE) & (K != CLAW), np.array((112, 124, 160.)) * (.35 + .85 * V[:, None]), ss(-.05, .12, w1 + .5 * w2 + .12 * (K == CRANIUM)) * .85)
         over(arm & (K == BLADE), np.array((214, 218, 226.)) * (.55 + .55 * V[:, None]), .85)
     if cid == 'k_carrier': over((K == CREST) & torso, np.array((54, 34, 62.)) * (.6 + .8 * V[:, None]), ss(.35, .8, v) * .85)
+    if cid in ('pathogen_drone', 'pathogen_stalker', 'pathogen_popper', 'pathogen_husk'): over(plain | (K == FLESH), np.array({'pathogen_drone': (250, 232, 224), 'pathogen_stalker': (240, 222, 236), 'pathogen_popper': (240, 248, 246), 'pathogen_husk': (222, 226, 212)}[cid], float) * (.56 + .60 * np.clip(V, 0, 1))[:, None], .7)          # milk-white
+    if cid == 'pathogen_drone':                                                        # flayed chest: orange-red flesh between the ribs; horns and jaw fringe blush towards the tip
+        raw = (torso & (K == TRUNK)) * ss(.15, .55, -Nn[:, 2]) * ss(.0, .16, w1 + .5 * w2 + .16); over(raw, np.array((196, 74, 40.)) * (.45 + .75 * V[:, None]), .9)
+        over((K == CREST) & torso, np.array((206, 120, 96.)) * (.6 + .6 * V[:, None]), ss(.35, .95, v) * .6); over(on(lambda p: p.endswith('/jaw')) & (K == NECK), np.array((190, 120, 112.)) * (.6 + .6 * V[:, None]), .6)
+    if cid == 'pathogen_stalker':
+        over(inner, np.array((196, 62, 78.)) * (.45 + .75 * V[:, None]) * (1 - .3 * groove(sv / 1.4, .3)[:, None]), .95); over(K == MEMBRANE, np.array((88, 16, 20.)) * (.5 + .7 * V[:, None]), .95)
+        over(K == FACE, np.array((178, 58, 44.)) * (.4 + .8 * V[:, None]), ss(.05, -.25, Nn[:, 2] * .0 + np.sin(u * 2 * np.pi)) * .9); over(head & (K == BLADE), np.array((226, 214, 188.)) * (.6 + .5 * V[:, None]), .95)
+        over(arm & (K == BLADE), np.array((214, 186, 190.)) * (.55 + .6 * V[:, None]), .8); over(arm & (K == BLADE), np.array((150, 78, 84.)), ss(.6, 1, v) * .6)
+    if cid in ('pathogen_popper', 'pathogen_husk'):                                    # a dead face: white eyes in dark sockets, black gullet, long teeth
+        face = K == SKULL; eye = sum(np.exp(-(((u - .25 - s * .085) / .045) ** 2 + ((v - .60) / .055) ** 2)) for s in (-1, 1)); over(face & on(lambda p: p.endswith('/head')), np.array((52, 38, 42.)), eye * .85)
+        over(face & on(lambda p: p.endswith('/head')), np.array((96, 34, 34.)), ss(.86, .97, v) * .5); over(head & (K == CREST), np.array((236, 238, 232.)), 1); over(K == MEMBRANE, np.array((40, 10, 12.)), .97); over(head & (K == BLADE), np.array((214, 204, 176.)), .95)
+    if cid == 'pathogen_popper': over((K == CREST) & torso, np.array((150, 84, 84.)) * (.5 + .7 * V[:, None]), .7); over((K == FLESH) & torso, np.array((150, 70, 78.)) * (.5 + .7 * V[:, None]), ss(.62, .9, v) * .55)
+    if cid == 'pathogen_husk':                                                         # rags of dark armour over pale skin
+        rip = ss(-.02, .05, w2 * .9 + w1 * .5 + .13 - .30 * on(lambda p: p.endswith('/shin')) * ss(.3, .75, v) - .5 * on(lambda p: p.endswith('/fore')) * ss(.05, .5, v)); cloth = (K == TRUNK) | (K == LIMB)
+        over(cloth, np.array((82, 84, 68.)) * (.45 + .9 * V[:, None]) * (1 - .35 * groove(P[:, 1] / .9 + P[:, 0] * .4, .2)[:, None]), rip * .96)
+        ar = (K == CREST) & ~head; over(ar, np.array((104, 106, 88.)) * (.5 + .8 * V[:, None]) * (1 - .4 * groove(sv / 4.6, .1)[:, None]), .96); over(ar, np.array((120, 104, 78.)), ss(.18, .30, np.abs(w2)) * .35)
+        over(hand & plain, np.array((206, 208, 198.)) * (.45 + .7 * V[:, None]), .6)
     cap = np.isin(K, [TUBE]) & tube & (v > .93); over(cap, np.array((6, 6, 7.)), .9)                       # hoses end in dark openings
     over(K == SOCKET, np.array((14, 8, 8.)), .9)
     over(K == ROPE, col * (.75 + .5 * groove(sv / 1.3, .4)[:, None]))
@@ -189,6 +207,7 @@ def paint(cid, gdir):
         elif m == 'toxic': d, i_ = cells(P, .5, seed + 2); E = (i_ > .62) * ss(.05, .5, d) * (torso | skullish | L('sacL', 'sacR')) + L('sacL', 'sacR') * .5
         elif m == 'wither': E = ss(.03, .0, np.abs(fbm(P, .45, seed + 6, 3) - .5)) * .9
         elif cid == 'godzillamorph': E = (K == FIN) * ss(.25, 1, v + .5 * w2)
+        elif cid == 'pathogen_drone': E = raw * ss(.45, .75, fbm(P, .8, seed + 3, 2)) * .5
         elif m == 'flesh': d, i_ = cells(P, .55, seed + 2); E = (i_ > .72) * ss(.05, .45, d) * (torso | neck | skullish | (K == FLESH)) * .9 + (K == CRANIUM) * .4 * ss(.2, .8, fbm(P, .6, seed, 2) + .2)
         else: E = np.clip(cut, 0, 1) * torso * .55 * ss(.35, .7, fbm(P, .3, seed + 12, 2)) + L('jaw') * 0
         E = np.clip(E, 0, 1) * (K != TOOTH) * (K != CLAW)

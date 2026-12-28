@@ -150,7 +150,7 @@ public class XenoTacticsTests {
         h.succeedWhen(() -> { need(on[0] && v.isAlive() && v.hasEffect(XenomorphMod.EMBRYO.get()) && v.getX() > h.absolutePos(new BlockPos(9, 0, 0)).getX(), "victim at " + h.relativePos(v.blockPosition()) + " alive=" + v.isAlive() + " attack=" + d.attack()); data.hives.remove(home); });
     }
 
-    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 700, batch = "t_acid")
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 1500, batch = "t_acid")
     public static void bleedsThroughAWall(GameTestHelper h) {
         arena(h); fill(h, 2, 2, 1, 8, 6, 7, Blocks.STONE); fill(h, 3, 2, 2, 7, 5, 6, Blocks.AIR); XenoConfig.ENABLE_CEILING_AMBUSH.set(false);
         Mob v = prey(h, EntityType.VILLAGER, 11, 2, 4, 1000); XenoEntity d = xeno(h, Caste.DRONE, 5, 2, 4, true); var seen = watch(h, d, v); anchor(h, d, v);

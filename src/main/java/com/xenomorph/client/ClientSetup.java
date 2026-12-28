@@ -60,6 +60,7 @@ public final class ClientSetup {
 
     static class XenoRenderer extends MobRenderer<XenoEntity, XenoModel> {
         private final ResourceLocation texture;
+        @Override protected net.minecraft.client.renderer.RenderType getRenderType(XenoEntity e, boolean seen, boolean ghost, boolean outline) { return e.caste == Caste.PATHOGEN_STALKER && e.isInvisible() ? net.minecraft.client.renderer.RenderType.entityTranslucentCull(texture) : super.getRenderType(e, seen, ghost, outline); }
         XenoRenderer(EntityRendererProvider.Context ctx, Caste c) {
             super(ctx, new XenoModel(ctx.bakeLayer(layer(c)), c), 0.6f * c.scale);
             texture = tex(c.id);

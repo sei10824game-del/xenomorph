@@ -191,4 +191,31 @@ public class XenoTraitsTests {
         XenoEggEntity egg = h.spawn(XenomorphMod.EGG.get(), new BlockPos(12, 2, 8)); egg.setStrain(2); egg.hurt(egg.damageSources().generic(), 1); need(huggers(h).size() == 1 && huggers(h).get(0).variant() == 6, "wrong hatchling");
         h.succeedWhen(() -> need(h.getLevel().getEntitiesOfClass(ChestbursterEntity.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(60)).stream().anyMatch(b -> b.form == Caste.K_RUNNER), "no K-Runner born"));
     }
+
+    @GameTest(template = "empty", setupTicks = 40, batch = "s_pathogen")
+    public static void pathogenByHost(GameTestHelper h) {
+        arena(h); Object[][] hosts = {{EntityType.VILLAGER, Caste.PATHOGEN_HUSK}, {EntityType.PILLAGER, Caste.PATHOGEN_HUSK}, {EntityType.COW, Caste.PATHOGEN_STALKER}, {EntityType.CHICKEN, Caste.PATHOGEN_POPPER}, {EntityType.SPIDER, Caste.PATHOGEN_RUNNER},
+                {XenomorphMod.XENOS.get(Caste.WARRIOR).get(), Caste.PATHOGEN_DRONE}, {XenomorphMod.XENOS.get(Caste.RUNNER).get(), Caste.PATHOGEN_RUNNER}, {XenomorphMod.XENOS.get(Caste.PRAETORIAN).get(), Caste.PATHOGEN_BRUTE}};
+        for (Object[] o : hosts) { var e = (LivingEntity) ((EntityType<?>) o[0]).create(h.getLevel()); need(Traits.goo(e) == o[1], o[0] + " turns into " + Traits.goo(e)); }
+        XenoEntity d = xeno(h, Caste.PATHOGEN_DRONE, 4, 4), r = xeno(h, Caste.PATHOGEN_RUNNER, 12, 8), w = xeno(h, Caste.WARRIOR, 6, 4); need(XenoEntity.faction(d) == 2 && d.friendly(r) && !d.friendly(w) && d.tr.edge(w) > 1.5f, "drone does not hunt other strains");
+        w.setHealth(1); w.invulnerableTime = 0; w.hurt(claw(d), 500); need(!w.isAlive() && count(h, Caste.PATHOGEN_DRONE) == 2, "the warrior stays dead: " + count(h, Caste.PATHOGEN_DRONE));
+        r.setHealth(1); r.invulnerableTime = 0; r.hurt(claw(d), 500); need(count(h, Caste.PATHOGEN_RUNNER) == 0, "turns its own kind");
+        XenoEntity a = xeno(h, Caste.PATHOGEN_HUSK, 16, 8); Mob v = foe(h, EntityType.IRON_GOLEM, 18, 8, 500); float one = a.tr.edge(v); xeno(h, Caste.PATHOGEN_HUSK, 16, 10); xeno(h, Caste.PATHOGEN_HUSK, 14, 10); need(a.tr.edge(v) > one + 0.1f, "no strength in numbers");
+        for (Caste c : Caste.values()) if (c.attacks.contains(Attack.SUMMON)) { XenoEntity q = XenomorphMod.XENOS.get(c).get().create(h.getLevel()); for (Caste b : q.brood()) need(q.friendly(XenomorphMod.XENOS.get(b).get().create(h.getLevel())), c + " calls its enemy " + b); }
+        h.succeed();
+    }
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 900, batch = "s_stalker")
+    public static void stalkerCloaksAndSlipsAway(GameTestHelper h) {
+        arena(h); XenoEntity x = xeno(h, Caste.PATHOGEN_STALKER, 4, 4, true); Mob v = foe(h, EntityType.IRON_GOLEM, 7, 4, 1000); int[] step = {0};
+        h.onEachTick(() -> {
+            if (step[0] == 0 && x.tickCount > 60 && x.isInvisible()) { step[0] = 1; need(x.tr.edge(v) > 1.5f && !x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "no strike out of hiding"); x.setHealth(16); lost(x, claw(v), 4); need(x.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY) && x.tac.fleeing(), "stands and dies"); }
+        });
+        h.succeedWhen(() -> need(step[0] == 1 && x.isAlive() && x.getHealth() > x.getMaxHealth() * 0.5f, "never cloaked or healed: " + step[0] + " hp " + x.getHealth()));
+    }
+    @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 260, batch = "s_popper")
+    public static void poppersSwarmAndBurst(GameTestHelper h) {
+        arena(h); XenoEntity x = xeno(h, Caste.PATHOGEN_POPPER, 4, 4, true); Mob v = foe(h, EntityType.VILLAGER, 6, 4, 200); boolean[] lit = {false};
+        h.onEachTick(() -> { if (!lit[0] && count(h, Caste.PATHOGEN_POPPER) == 3) { lit[0] = true; x.setTarget(v); lost(x, claw(v), 5.5f); } });
+        h.succeedWhen(() -> need(lit[0] && !x.isAlive() && v.getHealth() < v.getMaxHealth() - 3 && count(h, Caste.PATHOGEN_POPPER) == 0, "poppers left " + count(h, Caste.PATHOGEN_POPPER) + " victim " + v.getHealth()));
+    }
 }

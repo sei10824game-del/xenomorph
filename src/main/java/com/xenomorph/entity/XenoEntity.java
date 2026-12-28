@@ -749,7 +749,7 @@ public class XenoEntity extends Monster {
             default -> { if (!tac.run(a, t, target)) MutantAttacks.run(this, a, t, target, r); }
         }
     }
-    private Caste[] brood() {
+    Caste[] brood() {
         return switch (caste) {
             case K_QUEEN -> new Caste[]{Caste.K_DRONE, Caste.K_RUNNER, Caste.K_RUNNER, Caste.K_WARRIOR, Caste.K_PRAETORIAN, Caste.K_RAVAGER};
             case CLONE_QUEEN -> new Caste[]{Caste.CLONE_XENOMORPH, Caste.CLONE_XENOMORPH, Caste.CLONE_WARRIOR, Caste.CLONE_PRAETORIAN};
@@ -765,7 +765,8 @@ public class XenoEntity extends Monster {
             case MATRIARCH -> new Caste[]{Caste.WARRIOR, Caste.WARRIOR, Caste.PRAETORIAN};
             case EMPRESS -> new Caste[]{Caste.PRAETORIAN, Caste.PRAETORIAN, Caste.RAVAGER};
             case QUEEN_MOTHER -> new Caste[]{Caste.WARRIOR, Caste.WARRIOR, Caste.CRUSHER, Caste.BRUTE, Caste.RAVAGER};
-            default -> new Caste[]{Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_BLIGHT};
+            case PATHOGEN_QUEEN -> new Caste[]{Caste.PATHOGEN_DRONE, Caste.PATHOGEN_RUNNER, Caste.PATHOGEN_STALKER, Caste.PATHOGEN_BLIGHT, Caste.PATHOGEN_POPPER};
+            default -> new Caste[]{Caste.RUNNER, Caste.RUNNER, Caste.DRONE};
         };
     }
     void launch(LivingEntity e, double up, double fw) { Vec3 f = fwd(); e.setDeltaMovement(f.x * fw, up, f.z * fw); e.hurtMarked = true; }

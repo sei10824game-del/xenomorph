@@ -33,7 +33,7 @@ public enum Caste {
     PATHOGEN_RUNNER ("pathogen_runner", 24, 4, 0.52f, 0.85f, 0, 6, false, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, POUNCE, DEATH_ROLL, FRENZY, DROP_STRIKE)),
     PATHOGEN_BLIGHT ("pathogen_blight", 40, 5, 0.34f, 1.05f, 0, 6, false, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, LOB, SPORE, DROP_STRIKE)),
     PATHOGEN_BRUTE ("pathogen_brute", 95, 16, 0.3f, 1.15f, 1, 6, false, false, false, EnumSet.of(CLAW_L, CLAW_R, SLAM, STOMP, BITE, CHARGE)),
-    PATHOGEN_QUEEN ("pathogen_queen", 280, 17, 0.3f, 2.1f, 2, 6, false, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, STOMP, VOLLEY, LOB, SPORE)),
+    PATHOGEN_QUEEN ("pathogen_queen", 280, 17, 0.3f, 2.1f, 2, 6, false, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, GRAB, IMPALE, SLAM, SCREECH, STOMP, VOLLEY, LOB, SPORE, SUMMON)),
     BURSTER    ("burster", 22, 6, 0.5f, 0.85f, 0, 0, false, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, POUNCE, DETONATE, DROP_STRIKE)),
     PROWLER    ("prowler", 44, 9, 0.46f, 0.95f, 0, 3, false, false, false, EnumSet.of(CLAW_L, CLAW_R, TAIL_STAB, BITE, POUNCE, DEATH_ROLL, DROP_STRIKE)),
     BULL_ALIEN ("bull_alien", 130, 13, 0.42f, 1.4f, 0, 3, true, false, false, EnumSet.of(CLAW_L, CLAW_R, SLAM, CHARGE, BITE, TAIL_STAB, HORN_TOSS)),
@@ -150,7 +150,12 @@ public enum Caste {
     XENOBORG ("xenoborg", 190, 16, 0.3f, 2.0f, 2, 2, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, FIREARM, BLADE_FLURRY, SLAM, BITE)),
     TARKATAN_XENO ("tarkatan_xeno", 150, 15, 0.4f, 1.8f, 1, 1, true, true, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, BLADE_FLURRY, MULTI_STAB, LEAP_SLASH, BITE, TAIL_STAB)),
     PHANTOM_XENO ("phantom_xeno", 120, 13, 0.42f, 1.8f, 1, 2, true, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, SHADOW_STRIKE, LEAP_SLASH, POUNCE, BITE, TAIL_SWEEP)),
-    GODZILLAMORPH("godzillamorph", 1000, 38, .22f, 4.5f, 2, 3, true, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, STOMP, SLAM, TAIL_SWEEP, ROAR_BLAST, ACID_BEAM));
+    GODZILLAMORPH("godzillamorph", 1000, 38, .22f, 4.5f, 2, 3, true, false, false, EnumSet.of(CLAW_L, CLAW_R, BITE, STOMP, SLAM, TAIL_SWEEP, ROAR_BLAST, ACID_BEAM)),
+    // --- Pathogen strain, by host: another xenomorph, livestock, vermin, people
+    PATHOGEN_DRONE ("pathogen_drone", 46, 8, 0.38f, 1.15f, 1, 6, false, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, TAIL_STAB, TAIL_SWEEP, BITE, POUNCE, DROP_STRIKE)),
+    PATHOGEN_STALKER ("pathogen_stalker", 34, 7, 0.46f, 0.95f, 0, 6, false, true, false, EnumSet.of(CLAW_L, CLAW_R, BITE, POUNCE, MULTI_STAB, LEAP_SLASH)),
+    PATHOGEN_POPPER ("pathogen_popper", 8, 3, 0.44f, 0.45f, 0, 6, false, false, false, EnumSet.of(BITE, POUNCE, DETONATE)),
+    PATHOGEN_HUSK ("pathogen_husk", 22, 5, 0.25f, 1.0f, 2, 6, false, false, false, EnumSet.of(CLAW_L, CLAW_R, DOUBLE_CLAW, BITE, FLAIL));
 
     public final String id;
     public final float hp, dmg, speed, scale;
@@ -171,13 +176,13 @@ public enum Caste {
         return switch (this) {
             case GODZILLAMORPH -> 3.2f; case CHIMERA_QUEEN -> 2.1f; case HULK_XENO, HUSK_XENO -> 1.9f; case HOG_XENO -> 1.7f; case FROZEN_XENO, JUNGLE_XENO, BLAZE_XENO -> 1.4f; case SHULKER_XENO -> 1.5f; case WITHER_XENO -> 0.9f; case BLAST_XENO -> 1.3f; case VOID_XENO -> 1.2f; case FROST_XENO -> 1.2f; case BONE_XENO -> 1.0f; case QUEEN_MOTHER -> 2f; case TRUE_KING -> 2.3f; case SYMBIOTIC -> 1.8f; case ULTRAMORPH -> 1.5f; case THRASHER -> 2.0f; case ALPHA -> 1.4f; case TITAN -> 2.6f; case ARMORED -> 1.5f; case TUSKED -> 1.3f; case WINTERBEAST -> 1.6f; case DOG_QUEEN -> 1.3f; case PREDALIEN_QUEEN -> 1.7f; case SPIKER -> 1.6f; case WARDEN, PALATINE -> 1.5f; case K_QUEEN -> 1.5f; case CLONE_QUEEN -> 1.4f; case K_PRAETORIAN -> 1.35f; case K_FATALIS -> 1.6f; case K_WARRIOR -> 1.3f; case K_RAVAGER -> 1.35f; case K_CARRIER -> 1.2f; case K_RUNNER -> 0.8f; case WHITE_HYBRID -> 0.9f; case RED_QUEEN_MOTHER -> 1.9f; case RED_WARRIOR, RED_DRONE -> 1.05f; case BERSERKER -> 1.3f; case WHITE_KING -> 1.9f; case PATHOGEN_BRUTE -> 1.8f; case CRUSHER, BRUTE -> 1.7f; case KING, EMPRESS -> 1.6f; case BULL_ALIEN, NEWBORN -> 1.5f;
             case QUEEN, CHARGER -> 1.4f; case PRAETORIAN, MATRIARCH, PATHOGEN_QUEEN -> 1.3f; case BOILER -> 1.2f;
-            case RUNNER, PATHOGEN_RUNNER -> 0.7f; case WORKER -> 0.6f; case IMP -> 0.7f; case WRAITH -> 0.8f; case PANTHER -> 0.75f; case BAT -> 0.65f; case SNATCHER -> 0.75f; case EXPLODER -> 0.85f; case DEACON -> 0.8f; case LURKER, PROWLER, STALKER -> 0.85f; case NEOMORPH, BURSTER -> 0.9f; default -> 1f; };
+            case PATHOGEN_POPPER -> 0.6f; case RUNNER, PATHOGEN_RUNNER, PATHOGEN_STALKER -> 0.7f; case WORKER -> 0.6f; case IMP -> 0.7f; case WRAITH -> 0.8f; case PANTHER -> 0.75f; case BAT -> 0.65f; case SNATCHER -> 0.75f; case EXPLODER -> 0.85f; case DEACON -> 0.8f; case LURKER, PROWLER, STALKER -> 0.85f; case NEOMORPH, BURSTER -> 0.9f; default -> 1f; };
     }
     /** Temper 0..1: fast recovery, combo chaining, berserk below 40% hp (>=0.5), twitchy idle. */
     public float ferocity() {
         return switch (this) {
             case PREDALIEN, BERSERKER, RED_QUEEN_MOTHER -> 1f; case TRUE_KING, K_FATALIS -> 0.9f; case K_PRAETORIAN, K_QUEEN -> 0.6f; case K_DRONE -> 0.55f; case K_WARRIOR, WHITE_HYBRID -> 0.65f; case RED_WARRIOR, RED_DRONE -> 0.85f; case RAVAGER, NEOMORPH -> 0.9f; case RUNNER, K_RUNNER, PATHOGEN_RUNNER, NEWBORN -> 0.8f; case K_RAVAGER -> 0.95f; case BULL_ALIEN, CHARGER -> 0.7f;
-            case GODZILLAMORPH -> 1f; case CHIMERA_QUEEN -> 0.9f; case STALKER, PROWLER, DEACON, KING, BONE_XENO, FROST_XENO -> 0.6f; case VOID_XENO, HULK_XENO, WITHER_XENO, HOG_XENO -> 0.8f; case JUNGLE_XENO, HUSK_XENO -> 0.7f; case BLAST_XENO -> 0.7f; case BRUTE, QUEEN, PATHOGEN_BRUTE -> 0.5f; case QUEEN_MOTHER -> 0.45f; default -> 0.25f; };
+            case GODZILLAMORPH -> 1f; case CHIMERA_QUEEN -> 0.9f; case STALKER, PROWLER, DEACON, KING, BONE_XENO, FROST_XENO, PATHOGEN_DRONE -> 0.6f; case VOID_XENO, HULK_XENO, WITHER_XENO, HOG_XENO -> 0.8f; case JUNGLE_XENO, HUSK_XENO -> 0.7f; case BLAST_XENO -> 0.7f; case BRUTE, QUEEN, PATHOGEN_BRUTE -> 0.5f; case QUEEN_MOTHER -> 0.45f; default -> 0.25f; };
     }
     public boolean red() { return id.startsWith("red_"); }
     public boolean kSeries() { return id.startsWith("k_"); }
@@ -185,7 +190,7 @@ public enum Caste {
     public boolean wild() { return this == GODZILLAMORPH || this == CLONE_XENOMORPH || this == WHITE_HYBRID || this == WHITE_KING || this == NEWBORN || kSeries(); }
     /** Has an emissive overlay texture <id>_glow.png (pustules, acid pouches, seams...). */
     public boolean glows() {
-        return switch (this) { case GODZILLAMORPH, CHIMERA_QUEEN, BLAST_XENO, VOID_XENO, FROST_XENO, BONE_XENO, WITHER_XENO, BLAZE_XENO, SHULKER_XENO, HUSK_XENO, HOG_XENO, FROZEN_XENO, JUNGLE_XENO, SPITTER, BOILER, BURSTER, BIOMORPH, IRRADIATED, SCORCHED, TITAN, EXPLODER, HARBINGER, SPIKER, K_WARRIOR, K_FATALIS, K_DRONE, K_PRAETORIAN, K_QUEEN, BULL_ALIEN, TRUE_KING, PATHOGEN_RUNNER, PATHOGEN_BLIGHT, PATHOGEN_BRUTE, PATHOGEN_QUEEN, BERSERKER -> true; default -> false; };
+        return switch (this) { case GODZILLAMORPH, CHIMERA_QUEEN, BLAST_XENO, VOID_XENO, FROST_XENO, BONE_XENO, WITHER_XENO, BLAZE_XENO, SHULKER_XENO, HUSK_XENO, HOG_XENO, FROZEN_XENO, JUNGLE_XENO, SPITTER, BOILER, BURSTER, BIOMORPH, IRRADIATED, SCORCHED, TITAN, EXPLODER, HARBINGER, SPIKER, K_WARRIOR, K_FATALIS, K_DRONE, K_PRAETORIAN, K_QUEEN, BULL_ALIEN, TRUE_KING, PATHOGEN_DRONE, PATHOGEN_RUNNER, PATHOGEN_BLIGHT, PATHOGEN_BRUTE, PATHOGEN_QUEEN, BERSERKER -> true; default -> false; };
     }
     /** The Mutant Monsters / Mutant More lineage (pulsing glow, ambient particles, oversized fists). */
     public boolean mutant() { return ordinal() >= HULK_XENO.ordinal() && ordinal() <= JUNGLE_XENO.ordinal() || this == CHIMERA_QUEEN; }
@@ -194,11 +199,11 @@ public enum Caste {
         return switch (this) {
             case GODZILLAMORPH, HULK_XENO, HUSK_XENO, HOG_XENO, GORILLA_XENO, RHINO_XENO, GIANT_BURSTER, QUEEN_MOTHER, TITAN, TRUE_KING, BRUTE, PATHOGEN_BRUTE, CRUSHER, ABOMINATION, CHIMERA_QUEEN -> 1;
             case RUNNER, K_RUNNER, PATHOGEN_RUNNER, LARVA, JOCKEY_XENO, SNAKE_XENO, BAT, BURSTER, IMP, WORKER -> 2;
-            case BONE_XENO, MANTIS_XENO, SCORPION_XENO, WITHER_XENO, NECROMORPH_XENO, SPIKER -> 3;
-            case VOID_XENO, SHULKER_XENO, FROST_XENO, FROZEN_XENO, SIREN, WRAITH -> 4;
+            case BONE_XENO, MANTIS_XENO, SCORPION_XENO, WITHER_XENO, NECROMORPH_XENO, SPIKER, PATHOGEN_POPPER -> 3;
+            case VOID_XENO, SHULKER_XENO, FROST_XENO, FROZEN_XENO, SIREN, WRAITH, PATHOGEN_HUSK -> 4;
             case BLAZE_XENO, BLAST_XENO, SCORCHED, TERMINATOR_XENO, EXPLODER, BODYBURSTER -> 5;
             case DOLPHIN_XENO, SHARK_XENO, BELUGA_XENO, SWIMMER_XENO -> 6;
-            case CROCODILE_XENO, SAURIAN_XENO, LIONWORM_XENO, JUNGLE_XENO, MULTIBURSTER -> 7;
+            case CROCODILE_XENO, SAURIAN_XENO, LIONWORM_XENO, JUNGLE_XENO, MULTIBURSTER, PATHOGEN_STALKER -> 7;
             default -> 0;
         };
     }
@@ -210,7 +215,7 @@ public enum Caste {
     /** Strength of the wet highlight: slick black hides shine, raw flesh glistens a little, bone, ash and fur stay dull. */
     public float sheen() {
         return switch (this) {
-            case BONE_XENO, NECROMORPH_XENO, HUSK_XENO, HOG_XENO -> 0.18f; case BLAZE_XENO, SCORCHED, WITHER_XENO, JUNGLE_XENO, WINTERBEAST -> 0.28f; case FROST_XENO, FROZEN_XENO, TERMINATOR_XENO, XENOBORG -> 0.95f;
+            case BONE_XENO, NECROMORPH_XENO, HUSK_XENO, HOG_XENO, PATHOGEN_HUSK -> 0.18f; case BLAZE_XENO, SCORCHED, WITHER_XENO, JUNGLE_XENO, WINTERBEAST -> 0.28f; case FROST_XENO, FROZEN_XENO, TERMINATOR_XENO, XENOBORG -> 0.95f;
             case CROCODILE_XENO, SNAKE_XENO, SAURIAN_XENO, LIONWORM_XENO, GODZILLAMORPH, SHULKER_XENO -> 0.45f; default -> glossy() ? 0.8f : 0.4f; };
     }
     /** How it hunts: hit and run, lie in wait, advance behind the crest, circle as a pack, or simply crush. */

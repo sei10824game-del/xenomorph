@@ -495,5 +495,17 @@
  "message.xenomorph.new_queen": "巣の奥で、新たな女王が脱皮した…",
  "message.xenomorph.silent": "巣は沈黙した",
  "advancement.xenomorph.hive_silenced.title": "軌道上から核攻撃",
- "advancement.xenomorph.hive_silenced.desc": "ハイブのゼノモーフを最後の一体まで倒す"
+ "advancement.xenomorph.hive_silenced.desc": "ハイブのゼノモーフを最後の一体まで倒す",
+ "entity.xenomorph.pathogen_drone": "パソジェン・ドローン",
+ "item.xenomorph.pathogen_drone_spawn_egg": "パソジェン・ドローン スポーンエッグ",
+ "trait.xenomorph.pathogen_drone": "変異原：他系統のゼノモーフに1.6倍、殺せば必ずパソジェンとして起き上がる。傷口は萎縮し、ほかの獲物も3体に1体が変異する。",
+ "entity.xenomorph.pathogen_stalker": "パソジェン・ストーカー",
+ "item.xenomorph.pathogen_stalker_spawn_egg": "パソジェン・ストーカー スポーンエッグ",
+ "trait.xenomorph.pathogen_stalker": "結晶の皮膚：動いていても姿が見えず、わずかに光が揺れる。不意打ちは1.6倍。劣勢になると消えて傷を癒やし、仲間を連れて戻る。押さえ込んで噛み裂く。",
+ "entity.xenomorph.pathogen_popper": "パソジェン・ポッパー",
+ "item.xenomorph.pathogen_popper_spawn_egg": "パソジェン・ポッパー スポーンエッグ",
+ "trait.xenomorph.pathogen_popper": "群れる爆弾：3匹1組で現れる。傷つくと膨れ上がって突進し、酸をまいて破裂。近くの仲間も誘爆する。",
+ "entity.xenomorph.pathogen_husk": "パソジェン・ハスク",
+ "item.xenomorph.pathogen_husk_spawn_egg": "パソジェン・ハスク スポーンエッグ",
+ "trait.xenomorph.pathogen_husk": "感染した人間：1体なら脆いが、並ぶハスク1体ごとに一撃が8％重くなる（最大40％）。殺された人間もハスクとして起き上がることがある。"
 }

@@ -74,7 +74,7 @@ public class XenoHiveTests {
     @GameTest(template = "empty", setupTicks = 40, timeoutTicks = 100, batch = "b_cells")
     public static void hiveGrowsCells(GameTestHelper h) {
         var sl = h.getLevel(); BlockPos core = h.absolutePos(new BlockPos(4, 2, 4)).above(40); var hive = new HiveData.Entry(core, "k_queen");
-        rock(sl, core.offset(-27, -7, -9), core.offset(27, 11, 9));
+        rock(sl, core.offset(-27, -7, -9), core.offset(27, 11, 27));
         sl.setBlock(core.offset(-20, 0, 2), Blocks.OAK_PLANKS.defaultBlockState(), 2);
         java.util.function.Supplier<HiveDig> dig = () -> new HiveDig(sl, core, 2, (x, z) -> core.getY() + 12, new Random(3));
         check(!Hive.chamber(sl, hive, dig.get(), 1, 0), "dug a cell through somebody's cellar"); check(sl.getBlockState(core.offset(-20, 0, 2)).is(Blocks.OAK_PLANKS), "planks gone");
@@ -83,7 +83,10 @@ public class XenoHiveTests {
         var eggs = sl.getEntitiesOfClass(XenoEggEntity.class, new AABB(core.offset(18, 0, 0)).inflate(8));
         check(eggs.size() >= 8, "nursery holds only " + eggs.size() + " eggs"); check(eggs.stream().allMatch(e -> e.strain() == 2), "wrong eggs in a K-Series hive");
         check(sl.getBlockState(core.offset(18, -5, 0)).getValue(Resin.STRAIN) == 2, "K-Series cell built of ordinary resin");
-        eggs.forEach(net.minecraft.world.entity.Entity::discard); h.succeed();
+        eggs.forEach(net.minecraft.world.entity.Entity::discard);
+        var sick = new HiveData.Entry(core, "pathogen_queen"); check(Hive.chamber(sl, sick, new HiveDig(sl, core, 3, (x, z) -> core.getY() + 12, new Random(3)), 2, 0), "no pathogen cell");
+        check(sl.getEntitiesOfClass(XenoEggEntity.class, new AABB(core).inflate(30)).isEmpty(), "the pathogen lays eggs");
+        var vermin = sl.getEntitiesOfClass(XenoEntity.class, new AABB(core).inflate(30)); check(!vermin.isEmpty() && vermin.stream().allMatch(e -> e.caste == Caste.PATHOGEN_POPPER), "no poppers in the pathogen nursery: " + vermin.size()); vermin.forEach(net.minecraft.world.entity.Entity::discard); h.succeed();
     }
 
     /** A node mends xenos and takes the cloak off everything else. */
