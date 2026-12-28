@@ -318,7 +318,7 @@ public class XenoGameTests {
             int dx = d == 0 ? i : d == 1 ? -i : w, dz = d == 2 ? i : d == 3 ? -i : w;
             sl.setBlock(core.offset(dx, y - core.getY(), dz), stone, 2);
         }
-        Hive.tunnel(sl, core, (x, z) -> core.getY() + 10);   // the shared test world has no real terrain heightmap, so the surface is injected
+        Hive.tunnel(sl, core, 4, (x, z) -> core.getY() + 10);   // the shared test world has no real terrain heightmap, so the surface is injected
         BlockPos mid = core.offset(10, -4 + 6, 0);           // 10 blocks along +x the floor has risen 6
         if (!sl.getBlockState(mid.below()).is(XenomorphMod.RESIN_STAIRS.get())) throw new AssertionError("no resin stair floor in tunnel at " + mid.below() + " core=" + core + " surfaceE10=" + sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, core.getX() + 10, core.getZ()) + " states: " + sl.getBlockState(mid.below()) + " / " + sl.getBlockState(mid.below().above()) + " / " + sl.getBlockState(mid.below(2)));
         for (int y = 0; y < 4; y++) if (!sl.getBlockState(mid.above(y)).isAir()) throw new AssertionError("tunnel blocked at height " + y);
@@ -408,7 +408,7 @@ public class XenoGameTests {
             sl.setBlock(core.offset(i, -4 + (i - 4) + 4 + dy, 0), net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(), 2);     // gravel roof directly above the passage
             sl.setBlock(core.offset(i, -4 + (i - 4) + 1, 2), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);           // water in the side wall
         }
-        Hive.tunnel(sl, core, (x, z) -> core.getY() + 10);
+        Hive.tunnel(sl, core, 4, (x, z) -> core.getY() + 10);
         BlockPos mid = core.offset(8, -4 + 4, 0);
         for (int y = 0; y < 4; y++) if (!sl.getBlockState(mid.above(y)).isAir()) throw new AssertionError("tunnel blocked at height " + y + ": " + sl.getBlockState(mid.above(y)));
         if (sl.getBlockState(mid.above(4)).is(net.minecraft.world.level.block.Blocks.GRAVEL)) throw new AssertionError("gravel left directly over the passage");

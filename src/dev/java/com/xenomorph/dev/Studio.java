@@ -49,7 +49,7 @@ public final class Studio {
             GameRules gr = new GameRules();
             gr.getRule(GameRules.RULE_DAYLIGHT).set(false, null); gr.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null); gr.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             mc.createWorldOpenFlows().createFreshLevel("studio" + System.currentTimeMillis(), new LevelSettings("studio", GameType.CREATIVE, false, Difficulty.NORMAL, true, gr, WorldDataConfiguration.DEFAULT),
-                    new WorldOptions(1L, false, false), ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                    new WorldOptions(1L, false, false), ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(Files.exists(DIR.resolve("natural")) ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions());
             return;
         }
         if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
@@ -100,6 +100,11 @@ public final class Studio {
             case "walk" -> walk = Double.parseDouble(a[2]);
             case "clear" -> { spin = 0; walk = 0; climb = hang = false; var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var gone = new java.util.ArrayList<net.minecraft.world.entity.Entity>(); s.overworld().getAllEntities().forEach(x -> { if (!(x instanceof net.minecraft.world.entity.player.Player)) gone.add(x); }); gone.forEach(net.minecraft.world.entity.Entity::discard); }); }
             case "hive" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> com.xenomorph.Hive.build(s.overworld(), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]))); }
+            case "oldramp" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var l = s.overworld(); var p = new net.minecraft.core.BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); com.xenomorph.XenoHiveTests.oldRamp(l, p, Integer.parseInt(a[5]), Integer.parseInt(a[6]), 140); }); }
+            case "untunnel" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var t = com.xenomorph.HiveData.get(s.overworld()).tunneled; t.remove(new net.minecraft.core.BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])).asLong()); }); }
+            case "hives" -> { var s = Minecraft.getInstance().getSingleplayerServer(); s.execute(() -> { var l = s.overworld(); com.xenomorph.HiveData.get(l).hives.forEach(h -> { StringBuilder o = new StringBuilder(); int[][] dd = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                for (int[] d : dd) for (int from : new int[]{4, 8}) { int i = from; while (l.getBlockState(h.pos().offset(d[0] * i, i - from - 5, d[1] * i)).is(com.xenomorph.XenomorphMod.RESIN_STAIRS.get())) i++; if (i > from + 1) o.append(" ramp ").append(d[0]).append(",").append(d[1]).append(" steps=").append(i - from).append(" mouth=").append(h.pos().offset(d[0] * (i - 1), i - 1 - from - 4, d[1] * (i - 1)).toShortString()); }
+                System.out.println("HIVE " + h.kind() + " " + h.pos().toShortString() + o + " cells=" + com.xenomorph.HiveData.get(l).life(h.pos()).cells); }); }); }
             case "move" -> each(x -> x.tac.set(com.xenomorph.entity.XenoTactics.Move.valueOf(a[2])));
             case "target" -> each(x -> x.setTarget(x.level().getNearestEntity(x.level().getEntitiesOfClass(LivingEntity.class, x.getBoundingBox().inflate(40), o -> !XenoEntity.isXeno(o) && !(o instanceof net.minecraft.world.entity.player.Player)), net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), x, x.getX(), x.getY(), x.getZ())));
             case "die" -> each(LivingEntity::kill);

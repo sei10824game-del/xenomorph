@@ -30,18 +30,12 @@ public class XenomorphMod {
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
-    public static final RegistryObject<net.minecraft.world.level.block.Block> RESIN = BLOCKS.register("resin", () -> new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_BROWN).strength(3f, 6f).requiresCorrectToolForDrops().lightLevel(s -> 4).sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK)) {
-        /** Hive ambience: wet drips, a low distant hiss, faint metallic clinks. */
-        @Override public void animateTick(net.minecraft.world.level.block.state.BlockState st, net.minecraft.world.level.Level lv, net.minecraft.core.BlockPos pos, net.minecraft.util.RandomSource r) {
-            if (r.nextInt(90) != 0) return;
-            double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
-            switch (r.nextInt(4)) {
-                case 0, 1 -> { lv.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, net.minecraft.sounds.SoundSource.AMBIENT, 0.35f, 0.7f + r.nextFloat() * 0.3f, false); lv.addParticle(net.minecraft.core.particles.ParticleTypes.FALLING_WATER, x, y - 0.5, z, 0, 0, 0); }
-                case 2 -> lv.playLocalSound(x, y, z, HISS.get(), net.minecraft.sounds.SoundSource.AMBIENT, 0.25f, 0.4f + r.nextFloat() * 0.15f, false);
-                default -> lv.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.CHAIN_STEP, net.minecraft.sounds.SoundSource.AMBIENT, 0.3f, 0.5f + r.nextFloat() * 0.2f, false);
-            }
-        }
-    });
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties resin(float hard, int light) { return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_BROWN).strength(hard, 6f).lightLevel(s -> light).sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK); }
+    public static final RegistryObject<net.minecraft.world.level.block.Block> RESIN = BLOCKS.register("resin", () -> new Resin.Cube(resin(3f, 4).requiresCorrectToolForDrops())),
+            RESIN_STAIRS = BLOCKS.register("resin_stairs", () -> new Resin.Stairs(() -> RESIN.get().defaultBlockState(), net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(RESIN.get()))),
+            RESIN_RIB = BLOCKS.register("resin_rib", () -> new Resin.Rib(resin(3f, 2).requiresCorrectToolForDrops().noOcclusion())),
+            RESIN_WEB = BLOCKS.register("resin_web", () -> new Resin.Web(resin(0.4f, 0).noCollission().noOcclusion())),
+            HIVE_NODE = BLOCKS.register("hive_node", () -> new Resin.Node(resin(6f, 8).noOcclusion()));
     public static final RegistryObject<Item> RIFLE = ITEMS.register("pulse_rifle", XenoWeapons.PulseRifle::new), FLAMER = ITEMS.register("flamethrower", XenoWeapons.Flamethrower::new),
             GLAND = ITEMS.register("acid_gland", () -> new Item(new Item.Properties())),
             SPEAR = ITEMS.register("acid_spear", XenoWeapons.AcidSpear::new), PEDIA = ITEMS.register("xenopedia", Xenopedia::new), MUTAGEN = ITEMS.register("mutagen", Mutagen::new), MINION = ITEMS.register("minion_egg", MinionEgg::new), HAMMER = ITEMS.register("hulk_hammer", MutantGear.HulkHammer::new), CLAW = ITEMS.register("void_claw", MutantGear.VoidClaw::new), SKIN_ = ITEMS.register("shed_skin", () -> new Item(new Item.Properties()));
@@ -64,8 +58,8 @@ public class XenomorphMod {
     static final RegistryObject<Item> JELLY = ITEMS.register("royal_jelly", () -> new Item(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationMod(0.9f).alwaysEat()
             .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 1), 1f).effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, 1200, 0), 1f).build())));
     static final RegistryObject<Item> TRACKER = ITEMS.register("motion_tracker", MotionTracker::new);
-    public static final RegistryObject<net.minecraft.world.level.block.Block> RESIN_STAIRS = BLOCKS.register("resin_stairs", () -> new net.minecraft.world.level.block.StairBlock(() -> RESIN.get().defaultBlockState(), net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(RESIN.get())));
     static final RegistryObject<Item> RESIN_STAIRS_ITEM = ITEMS.register("resin_stairs", () -> new net.minecraft.world.item.BlockItem(RESIN_STAIRS.get(), new Item.Properties()));
+    static final RegistryObject<Item> RIB_ITEM = ITEMS.register("resin_rib", () -> new net.minecraft.world.item.BlockItem(RESIN_RIB.get(), new Item.Properties())), WEB_ITEM = ITEMS.register("resin_web", () -> new net.minecraft.world.item.BlockItem(RESIN_WEB.get(), new Item.Properties())), NODE_ITEM = ITEMS.register("hive_node", () -> new net.minecraft.world.item.BlockItem(HIVE_NODE.get(), new Item.Properties()));
     static final RegistryObject<Item> RESIN_ITEM = ITEMS.register("resin", () -> new net.minecraft.world.item.BlockItem(RESIN.get(), new Item.Properties()));
     static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
     private static RegistryObject<net.minecraft.sounds.SoundEvent> snd(String n) { return SOUNDS.register(n, () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(ID, n))); }
@@ -163,7 +157,7 @@ public class XenomorphMod {
         }));
         TABS.register("xenomorph", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.xenomorph"))
                 .icon(() -> new ItemStack(EGGS.get(0).get()))
-                .displayItems((p, out) -> { EGGS.forEach(e -> out.accept(e.get())); out.accept(RESIN_ITEM.get()); out.accept(RESIN_STAIRS_ITEM.get()); out.accept(TRACKER.get()); out.accept(RIFLE.get()); out.accept(FLAMER.get()); out.accept(GLAND.get()); out.accept(SPEAR.get()); out.accept(SKIN_.get()); out.accept(PEDIA.get()); out.accept(MUTAGEN.get()); out.accept(MINION.get()); out.accept(HAMMER.get()); out.accept(CLAW.get()); out.accept(KIT.get()); out.accept(LOCATOR.get()); out.accept(JELLY.get()); SUIT.forEach(a -> out.accept(a.get())); out.accept(FRAGMENT.get()); BONE_SET.forEach(a -> out.accept(a.get())); }).build());
+                .displayItems((p, out) -> { EGGS.forEach(e -> out.accept(e.get())); out.accept(RESIN_ITEM.get()); out.accept(RESIN_STAIRS_ITEM.get()); out.accept(RIB_ITEM.get()); out.accept(WEB_ITEM.get()); out.accept(NODE_ITEM.get()); out.accept(TRACKER.get()); out.accept(RIFLE.get()); out.accept(FLAMER.get()); out.accept(GLAND.get()); out.accept(SPEAR.get()); out.accept(SKIN_.get()); out.accept(PEDIA.get()); out.accept(MUTAGEN.get()); out.accept(MINION.get()); out.accept(HAMMER.get()); out.accept(CLAW.get()); out.accept(KIT.get()); out.accept(LOCATOR.get()); out.accept(JELLY.get()); SUIT.forEach(a -> out.accept(a.get())); out.accept(FRAGMENT.get()); BONE_SET.forEach(a -> out.accept(a.get())); }).build());
     }
 
     public XenomorphMod() {

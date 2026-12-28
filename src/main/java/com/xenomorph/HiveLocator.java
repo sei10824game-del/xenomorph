@@ -20,7 +20,7 @@ public class HiveLocator extends Item {
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         if (!level.isClientSide && level instanceof ServerLevel sl) {
-            var near = HiveData.get(sl).hives.stream().min(Comparator.comparingDouble(h -> h.pos().distSqr(p.blockPosition())));
+            var near = HiveData.get(sl).hives.stream().filter(h -> !HiveData.get(sl).silent(h.pos())).min(Comparator.comparingDouble(h -> h.pos().distSqr(p.blockPosition())));
             if (near.isEmpty()) p.displayClientMessage(Component.literal("Hive locator: no hive found yet"), true);
             else {
                 BlockPos b = near.get().pos();

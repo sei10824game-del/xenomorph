@@ -167,7 +167,6 @@ final class MutantAttacks {
                     Vec3 d = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(p);
                     double dist = d.length();
                     fb.setDeltaMovement(d.x / dist * 1.1, d.y / dist * 1.1 + dist * 0.025, d.z / dist * 1.1);
-                    sl.addFreshEntity(fb);
                     x.playSound(SoundEvents.SNOWBALL_THROW, 1.2f, 0.5f);
                 }
             }

@@ -451,7 +451,7 @@ public class XenoEntity extends Monster {
         BlockPos b = v.blockPosition();
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 1; dy++) {
             BlockPos q = b.offset(dx, dy, dz);
-            if ((dx != 0 || dz != 0) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).isAir() && level().getBlockState(q.below()).isSolid() == (dy == 0)) level().setBlock(q, XenomorphMod.RESIN.get().defaultBlockState(), 3);
+            if ((dx != 0 || dz != 0) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).isAir() && level().getBlockState(q.below()).isSolid() == (dy == 0)) level().setBlock(q, com.xenomorph.Resin.of(XenomorphMod.RESIN, com.xenomorph.Resin.strain(caste.id)), 3);
         }
         playSound(XenomorphMod.SKITTER.get(), 1f, 0.7f);
         setTarget(null);
@@ -796,7 +796,7 @@ public class XenoEntity extends Monster {
         BlockPos b = e.blockPosition();
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 2; dy++) {
             BlockPos q = b.offset(dx, dy, dz);
-            if ((dx != 0 || dz != 0 || dy == 2) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).canBeReplaced()) level().setBlock(q, XenomorphMod.RESIN.get().defaultBlockState(), 3);
+            if ((dx != 0 || dz != 0 || dy == 2) && !getBoundingBox().intersects(new AABB(q)) && level().getBlockState(q).canBeReplaced()) level().setBlock(q, com.xenomorph.Resin.of(XenomorphMod.RESIN, com.xenomorph.Resin.strain(caste.id)), 3);
         }
         e.teleportTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5); e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0)); playSound(XenomorphMod.SKITTER.get(), 1.2f, 0.7f);
     }
@@ -1001,6 +1001,7 @@ public class XenoEntity extends Monster {
         if (!level().isClientSide && (tr.cheats(src) || tac.lastStand(src, blow))) return;
         super.die(src);
         tr.dead(src);
+        com.xenomorph.Hive.mourn(this, src);
         releaseHeld(false);
         if (!level().isClientSide) {
             boolean big = caste == Caste.BOILER || caste == Caste.BURSTER;

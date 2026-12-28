@@ -304,7 +304,7 @@ public final class Traits {
         BlockPos c = BlockPos.containing(x.getX() + f.x * (x.getBbWidth() / 2 + 0.6), x.getY() + 0.1, x.getZ() + f.z * (x.getBbWidth() / 2 + 0.6));
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-w, 0, -w), c.offset(w, Mth.ceil(x.getBbHeight()) - 1, w))) {
             BlockState s = x.level().getBlockState(q); float h = s.getDestroySpeed(x.level(), q);
-            if (s.isAir() || h < 0 || h > limit || s.hasBlockEntity() || s.is(XenomorphMod.RESIN.get()) || n >= 12) continue;
+            if (s.isAir() || h < 0 || h > limit || s.hasBlockEntity() || com.xenomorph.Resin.is(s) || n >= 12) continue;
             if (x.level().destroyBlock(q, true, x)) n++;
         }
         if (n > 0) { say(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.6f, 0.6f); fx(ParticleTypes.POOF, 10, 0.6); }
@@ -339,7 +339,7 @@ public final class Traits {
     }
     private ParticleOptions aspect() { return switch (x.sig()) { case 0 -> ParticleTypes.FLAME; case 1 -> ParticleTypes.SNOWFLAKE; case 2 -> ParticleTypes.SOUL; case 3 -> new DustParticleOptions(new org.joml.Vector3f(0.7f, 0, 0), 1.4f); default -> ParticleTypes.PORTAL; }; }
     private boolean sunlit() { return x.level().isDay() && !x.level().isRaining() && x.level().canSeeSky(x.blockPosition().above()); }
-    private boolean nearResin() { for (BlockPos q : BlockPos.betweenClosed(x.blockPosition().offset(-2, -1, -2), x.blockPosition().offset(2, 1, 2))) if (x.level().getBlockState(q).is(XenomorphMod.RESIN.get())) return true; return false; }
+    private boolean nearResin() { for (BlockPos q : BlockPos.betweenClosed(x.blockPosition().offset(-2, -1, -2), x.blockPosition().offset(2, 1, 2))) if (com.xenomorph.Resin.is(x.level().getBlockState(q))) return true; return false; }
     /** Body matching the stage: used by GROW (every stage +5% size, +6% health) and TROPHY (+3 health each). */
     void grown() {
         var a = x.getAttribute(Attributes.MAX_HEALTH); if (a == null) return;
@@ -365,7 +365,7 @@ public final class Traits {
         if (has(T.SQUAD) && every(60)) for (XenoEntity o : kin(20)) if (o.getTarget() != p && o.canAttack(p)) { o.raid(p); on(o, ParticleTypes.NOTE, 1); }
     }
     /** Sheds its skin and stands up as the next stage. */
-    private void molt(Caste next) {
+    public void molt(Caste next) {
         XenoEntity m = spawn(next, x.position()); if (m == null) return;
         m.setYRot(x.getYRot()); if (x.hasCustomName()) m.setCustomName(x.getCustomName()); m.setTarget(x.getTarget());
         say(SoundEvents.SLIME_SQUISH, 2f, 0.5f); say(XenomorphMod.SCREECH.get(), 1.5f, 1.3f); fx(ParticleTypes.ITEM_SLIME, 40, 0.6); fx(ParticleTypes.POOF, 12, 0.5); x.discard();

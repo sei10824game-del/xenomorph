@@ -1,0 +1,28 @@
+{
+ "display": {
+  "icon": {
+   "item": "xenomorph:hive_node"
+  },
+  "title": {
+   "translate": "advancement.xenomorph.hive_silenced.title"
+  },
+  "description": {
+   "translate": "advancement.xenomorph.hive_silenced.desc"
+  },
+  "frame": "challenge",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": false
+ },
+ "criteria": {
+  "c": {
+   "trigger": "minecraft:impossible"
+  }
+ },
+ "requirements": [
+  [
+   "c"
+  ]
+ ],
+ "parent": "xenomorph:queen_slayer"
+}

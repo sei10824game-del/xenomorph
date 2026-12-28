@@ -487,5 +487,13 @@
  "item.xenomorph.k_carrier_spawn_egg": "K-Series Carrier Spawn Egg",
  "trait.xenomorph.k_carrier": "Launching spines: carries up to 6 facehuggers on its back and hurls them. Strays climb aboard, and whatever is left escapes when it dies.",
  "item.xenomorph.k_facehugger_spawn_egg": "K-Series Facehugger Spawn Egg",
- "item.xenomorph.k_egg_spawn_egg": "K-Series Egg Spawn Egg"
+ "item.xenomorph.k_egg_spawn_egg": "K-Series Egg Spawn Egg",
+ "block.xenomorph.resin_rib": "Resin Rib",
+ "block.xenomorph.resin_web": "Resin Strands",
+ "block.xenomorph.hive_node": "Hive Node",
+ "message.xenomorph.queen_dead": "The queen is dead - her brood goes mad",
+ "message.xenomorph.new_queen": "Something in the hive has moulted into a new queen...",
+ "message.xenomorph.silent": "The hive falls silent",
+ "advancement.xenomorph.hive_silenced.title": "Nuke It From Orbit",
+ "advancement.xenomorph.hive_silenced.desc": "Wipe out a hive to the last xenomorph"
 }

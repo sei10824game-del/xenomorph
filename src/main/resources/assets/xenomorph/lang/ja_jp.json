@@ -487,5 +487,13 @@
  "item.xenomorph.k_carrier_spawn_egg": "Kシリーズ・キャリアー スポーンエッグ",
  "trait.xenomorph.k_carrier": "発射棘：背中の棘にフェイスハガーを6匹まで乗せて投げつける。はぐれた個体は自分から乗り、死ぬと残り全部が飛び出す。",
  "item.xenomorph.k_facehugger_spawn_egg": "Kシリーズ・フェイスハガー スポーンエッグ",
- "item.xenomorph.k_egg_spawn_egg": "Kシリーズ・エッグ スポーンエッグ"
+ "item.xenomorph.k_egg_spawn_egg": "Kシリーズ・エッグ スポーンエッグ",
+ "block.xenomorph.resin_rib": "レジンの肋骨",
+ "block.xenomorph.resin_web": "レジンの粘糸",
+ "block.xenomorph.hive_node": "ハイブノード",
+ "message.xenomorph.queen_dead": "女王が死んだ…巣が怒り狂っている！",
+ "message.xenomorph.new_queen": "巣の奥で、新たな女王が脱皮した…",
+ "message.xenomorph.silent": "巣は沈黙した",
+ "advancement.xenomorph.hive_silenced.title": "軌道上から核攻撃",
+ "advancement.xenomorph.hive_silenced.desc": "ハイブのゼノモーフを最後の一体まで倒す"
 }

@@ -57,6 +57,6 @@ public class WorkerResinGoal extends Goal {
         x.getNavigation().stop();
         if (!(x.level() instanceof ServerLevel sl)) return;
         if (work++ % 10 == 0) { sl.sendParticles(ParticleTypes.ITEM_SLIME, spot.getX() + .5, spot.getY() + .5, spot.getZ() + .5, 3, 0.3, 0.3, 0.3, 0.01); x.playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.6f, 0.6f); }
-        if (work >= 60) { if (!sl.getBlockState(spot).isAir()) sl.setBlock(spot, XenomorphMod.RESIN.get().defaultBlockState(), 3); }
+        if (work >= 60) { if (!sl.getBlockState(spot).isAir()) sl.setBlock(spot, com.xenomorph.Resin.of(XenomorphMod.RESIN, com.xenomorph.Resin.strain(x.caste.id)), 3); }
     }
 }

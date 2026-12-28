@@ -89,22 +89,3 @@ i = Icon(); i.put('poly', [(6, 4), (24, 3), (26, 6), (26, 28), (8, 29.5), (6, 27
 i.put('oval', [(11.5, 7), (22, 13)], (120, 220, 80), outline=False, gloss=.7); i.put('oval', [(12, 10.5), (20, 14)], (28, 38, 36), flat=True, outline=False)
 for y in (17, 20, 23): i.put('line', [(11.5, y), (21.5, y - .6)], (86, 170, 70), .45, flat=True, outline=False)
 i.save('xenopedia')
-
-# ---- resin: strands of secreted cable over cell pits, wet; four frames of drifting glint
-N = 64; Y, X = np.mgrid[0:N, 0:N] / N * 2 * np.pi
-def tn(seed, o=4, f0=1):
-    r = np.random.default_rng(seed); v = 0
-    for k in range(14 * o): fx, fy = r.integers(-f0 * 2 - k // 14 * 2, f0 * 2 + k // 14 * 2 + 1, 2); v = v + np.cos(fx * X + fy * Y + r.random() * 6.283) / (1.2 + np.hypot(fx, fy))
-    return v / np.abs(v).max()
-wx, wy = tn(3) * 1.1, tn(4) * 1.1
-strand = np.abs(np.sin((2 * X + wx * 1.6 + np.sin(Y + wy) * .9))) ** .7; cross_ = np.abs(np.sin((X + 3 * Y + wy * 1.8) / 1.)) ** .8; pits = tn(8, 5, 2)
-h = .62 * np.maximum(strand, .82 * cross_) + .22 * pits + .10 * tn(9, 6, 5)
-gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 2.3; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 2.3; n = np.stack([-gx, -gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
-frames = []
-hh = np.clip((h - h.min()) / (h.max() - h.min()), 0, 1)
-for f in range(4):
-    a = f * np.pi / 2; L = np.array((-.45 + .10 * np.cos(a), -.6 + .10 * np.sin(a), .66)); L /= np.linalg.norm(L); H = L + (0, 0, 1); H /= np.linalg.norm(H)
-    dif = np.clip(n @ L, 0, 1); sp = np.clip(n @ H, 0, 1) ** 30
-    base = np.array((26, 23, 21)) + (np.array((98, 88, 70)) - (26, 23, 21)) * (hh ** 1.4)[..., None]; base = base * (1 + .10 * tn(12)[..., None] * np.array((1.2, .9, .5)))
-    frames.append(base * (.42 + .78 * dif)[..., None] * (.55 + .45 * hh)[..., None] + sp[..., None] * np.array((74, 80, 70)))
-Image.fromarray(np.clip(np.concatenate(frames), 0, 255).astype('uint8')).quantize(64, dither=Image.Dither.NONE).save(OUT + '/block/resin.png', optimize=True)

@@ -313,7 +313,7 @@ public final class XenoTactics {
     }
 
     // ------------------------------------------------------------------ ambush
-    private boolean resinBeside() { for (Direction d : Direction.Plane.HORIZONTAL) for (int i = 0; i < 2; i++) if (x.level().getBlockState(x.blockPosition().relative(d).above(i)).is(XenomorphMod.RESIN.get())) return true; return false; }
+    private boolean resinBeside() { for (Direction d : Direction.Plane.HORIZONTAL) for (int i = 0; i < 2; i++) if (com.xenomorph.Resin.is(x.level().getBlockState(x.blockPosition().relative(d).above(i)))) return true; return false; }
     /** An idle lurker beside hive resin folds itself into the wall. */
     private void settle() {
         if (ambushCool > 0 || x.caste.style() != Caste.Style.LURKER || x.owner != null || !x.onGround() || !x.getNavigation().isDone()) return;
